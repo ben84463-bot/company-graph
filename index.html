@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>公司關聯圖譜</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 調查分析工作站，精準、可信、資訊密度高
    IDEA: 情資關聯分析平台：深藍指揮列、白色檢視面板、淺灰網格畫布
@@ -32,7 +30,17 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .dot.ok{background:#4ade80;box-shadow:0 0 0 3px #4ade8033}.dot.err{background:#f87171;box-shadow:0 0 0 3px #f8717133}.dot.idle{background:#fbbf24}
 .ver{font-size:11px;color:#bcd0ff;text-align:right;line-height:1.35;white-space:nowrap}
 /* layout */
-.app{display:grid;grid-template-columns:308px minmax(0,1fr) 370px;height:calc(100% - 52px)}
+.app{--lw:308px;--rw:370px;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);height:calc(100% - 52px);transition:grid-template-columns .22s ease}
+.app.noleft{--lw:0px}.app.noright{--rw:0px}
+.app.wide:not(.noright){--rw:min(720px,48vw)}
+.app.noleft #left,.app.noright #right{visibility:hidden;border:0}
+.app.focus .kpis,.app.focus .status{display:none}
+.tbtn{width:34px;height:34px;padding:0;justify-content:center;background:#ffffff12;border:1px solid #ffffff2e;color:#e6edff;border-radius:8px;flex:none}
+.tbtn svg{width:17px;height:17px}
+.tbtn:hover{background:#ffffff26;color:#fff;border-color:#ffffff59}
+.tbtn.on{background:#ffffff33;color:#fff;border-color:#ffffff73}
+.tgrp{display:flex;gap:6px}
+#scrim{position:fixed;inset:52px 0 0 0;background:#0f172a55;z-index:28;display:none}
 aside{background:var(--panel);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 #left{border-right:1px solid var(--line)}
 #right{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
@@ -41,7 +49,7 @@ aside{background:var(--panel);overflow:auto;scrollbar-width:thin;scrollbar-color
 .h .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;flex:none}
 .h .ic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .h em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:auto}
-.c-blue{background:#e8efff;color:#1d4ed8}.c-teal{background:#dff6f2;color:#0d9488}.c-pink{background:#fde7f1;color:#db2777}.c-violet{background:#efe8ff;color:#7c3aed}.c-orange{background:#ffedde;color:#ea580c}.c-red{background:#fde8e8;color:#dc2626}
+.c-blue{background:#e8efff;color:#1d4ed8}.c-teal{background:#dff6f2;color:#0d9488}.c-pink{background:#fde7f1;color:#db2777}.c-violet{background:#efe8ff;color:#7c3aed}.c-orange{background:#ffedde;color:#ea580c}.c-red{background:#fde8e8;color:#dc2626}.c-gold{background:#fef3c7;color:#b45309}.c-rose{background:#ffe4e6;color:#e11d48}.c-slate{background:#eef2f7;color:#475569}
 label.f{display:block;font-size:12px;color:var(--mute);margin:12px 0 5px;font-weight:500}
 input[type=text],select{width:100%;height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 11px;font:inherit;font-size:14px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:#9aa6b8}
@@ -58,6 +66,11 @@ button.danger svg{color:var(--red)}
 .seg button{border:0;height:30px;justify-content:center;background:transparent;border-radius:6px;color:var(--mute)}
 .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px #0f172a1f;font-weight:600}
 .seg button svg{width:14px;height:14px}
+.seg.two{grid-template-columns:1fr 1fr;margin:0}
+.seg.two button{font-size:12px}
+button.spread{background:linear-gradient(180deg,#f5f3ff,#ede9fe);border-color:#c4b5fd;color:#6d28d9;font-weight:600}
+button.spread:hover{background:#ede9fe;color:#5b21b6;border-color:#a78bfa}
+.tools button.spread svg{color:#7c3aed}
 .qwrap{position:relative}
 .qrow{display:flex;gap:6px}.qrow input{flex:1}
 .res{margin-top:8px;max-height:280px;overflow:auto}
@@ -99,16 +112,21 @@ details.conn[open] summary .h{margin-bottom:12px}
 .sw{width:20px;height:13px;border-radius:3px;border:1.6px solid #2563eb;background:#fff;flex:none}
 .ln{width:20px;border-top:2px solid;flex:none}
 /* stage */
-#stage{display:flex;flex-direction:column;min-height:0}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:12px 12px 10px;background:var(--bg0)}
-.kpi{position:relative;display:flex;align-items:center;gap:11px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 1px 2px #0f172a0d;overflow:hidden}
+#stage{display:flex;flex-direction:column;min-height:0;grid-column:2;grid-row:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;padding:12px 12px 10px;background:var(--bg0)}
+.kpi{position:relative;display:flex;align-items:center;gap:9px;padding:9px 10px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 1px 2px #0f172a0d;overflow:hidden}
 .kpi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--k)}
-.kpi .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.kpi .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
 .kpi .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .kpi span{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap}
-.kpi b{font:700 21px/1.15 "Inter",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi b{white-space:nowrap}
+.kpi b{font:700 19px/1.15 "Inter",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .kpi b small{font-size:12px;color:var(--mute);font-weight:500;margin-left:3px}
-.tools{display:flex;align-items:center;gap:4px;padding:7px 12px;margin:0 12px;background:#fff;border:1px solid var(--line);border-radius:11px 11px 0 0;flex-wrap:wrap}
+.tools{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 12px;margin:0 12px;background:#fff;border:1px solid var(--line);border-radius:11px 11px 0 0;position:relative;z-index:8}
+.tscroll{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px}
+.tscroll::-webkit-scrollbar{display:none}
+.tscroll>*{flex:none}
+#mExp{flex:none;padding-left:8px;border-left:1px solid var(--line)}
 .tools .sep{width:1px;height:20px;background:var(--line2);margin:0 6px}
 .tools select{height:32px;width:auto;font-size:12.5px;padding:0 8px}
 .tools .sp{flex:1}
@@ -188,6 +206,13 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
 .dd hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .dd label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);padding:4px 10px;gap:10px}
 .dd label select{width:130px;height:28px;font-size:12px}
+.dd.fx{position:fixed;right:auto;max-height:70vh;overflow:auto}
+#nx{position:absolute;z-index:7;width:22px;height:22px;border-radius:50%;padding:0;justify-content:center;background:#fff;border:1px solid #fca5a5;color:#dc2626;font-size:15px;line-height:1;display:none;box-shadow:0 2px 6px #0f172a33;font-weight:700}
+#nx:hover{background:#dc2626;color:#fff;border-color:#dc2626}
+.tact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tact button{height:28px;font-size:12px}
+.tchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.tchips button{height:26px;border-radius:13px;font-size:11.5px;padding:0 9px}
+table.grid td.c,table.grid th.c{width:30px;text-align:center}
+table.grid tr.chk td{background:#eff6ff}
 .dd .t{font-size:11px;color:var(--mute);padding:6px 10px 2px;font-weight:600}
 #ctx{position:fixed;z-index:60;background:#fff;border:1px solid var(--line2);border-radius:11px;box-shadow:0 18px 40px #0f172a2e;padding:6px;display:none;min-width:200px}
 #ctx button{display:flex;width:100%;border:0;background:transparent;height:32px;justify-content:flex-start}
@@ -200,25 +225,292 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
 #tip td{padding:1px 10px 1px 0;vertical-align:top;overflow-wrap:anywhere}
 #tip td:first-child{color:#93c5fd;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;display:none;z-index:70;max-width:80vw;box-shadow:0 12px 30px #0f172a55}
-@media(max-width:1320px){.app{grid-template-columns:284px minmax(0,1fr) 330px}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:1000px){.app{grid-template-columns:270px minmax(0,1fr)}#right{position:fixed;right:0;top:52px;bottom:0;width:340px;z-index:30;box-shadow:-12px 0 30px #0f172a33;transform:translateX(100%);transition:transform .2s}#right.show{transform:none}.case,.pill{display:none}}
-@media(max-width:700px){body{overflow:auto}.app{display:block;height:auto}#stage{height:90vh}.ver{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1320px){.app{--lw:284px;--rw:330px}.app.noleft{--lw:0px}.app.noright{--rw:0px}.app.wide:not(.noright){--rw:min(640px,50vw)}}
+@media(max-width:1000px){.app,.app.noleft,.app.noright{--lw:0px;--rw:0px}
+  #left,#right{position:fixed;top:52px;bottom:0;z-index:30;width:min(330px,88vw);visibility:visible!important;transition:transform .22s ease;box-shadow:0 0 30px #0f172a40}
+  #left{left:0;transform:translateX(-102%)}#right{right:0;transform:translateX(102%)}
+  .app.showleft #left,.app.showright #right{transform:none}
+  .case,.pill,.ver{display:none}
+  .kpis{display:flex;overflow-x:auto;scrollbar-width:none;gap:8px;padding:10px}.kpi{flex:0 0 150px}
+  .tools,.cv{margin:0 10px}.status{gap:10px}#srcLine{display:none}}
+@media(max-width:700px){.top{gap:8px;padding:0 10px}.brand{padding-right:8px}.brand h1{font-size:14px}#stage{height:calc(100vh - 52px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.psum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.psum div{border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.psum span{display:block;font-size:11px;color:var(--mute)}
+.psum b{font:700 16px Inter;font-variant-numeric:tabular-nums}
+.pbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;flex-wrap:wrap}
+.pbar input{height:32px;font-size:13px;flex:1 1 140px}
+.chipset{display:flex;gap:4px}
+.chipset button{height:28px;border-radius:14px;font-size:12px;padding:0 10px}
+.pst{padding:6px 12px;font-size:11.5px;color:var(--mute);background:#fffbeb;border-bottom:1px solid #fde68a}
+table.ptab{width:100%;min-width:720px;border-collapse:collapse;font-size:12px;background:#fff}
+.ptw{overflow-x:auto}
+table.ptab td:nth-child(2){min-width:90px}table.ptab td:nth-child(3){min-width:170px}table.ptab td:nth-child(4){min-width:110px}
+table.ptab th{position:sticky;top:0;background:#f1f4f9;text-align:left;font-weight:600;color:var(--ink2);padding:7px 6px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;z-index:1}
+table.ptab td{padding:7px 6px;border-bottom:1px solid #eef1f6;vertical-align:top}
+table.ptab .rose td.n{color:#9f1239;font-weight:600}
+table.ptab tbody tr{cursor:pointer}table.ptab tbody tr:hover td{background:#fffbeb}
+table.ptab td.n{font-family:Inter;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+table.ptab td.d{white-space:nowrap;font-family:Inter;color:var(--ink2)}
+table.ptab a{color:var(--brand);text-decoration:none}
+.role{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.role.w{background:#dcfce7;color:#15803d}.role.l{background:#fee2e2;color:#b91c1c}.role.b{background:#e0e7ff;color:#3730a3}.role.o{background:#f1f5f9;color:#475569}
+.tp{display:inline-block;font-size:10.5px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:4px;padding:0 4px;margin-left:4px}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;padding:0 10px}
+#tip .sep{border-top:1px solid #334155;margin:6px 0 4px;padding-top:4px;color:#fcd34d;font-weight:700}
+.hq{margin-left:6px;width:20px;height:20px;padding:0;border-radius:50%;justify-content:center;font-size:11px;font-weight:700;color:var(--mute);background:#f1f5f9;border:1px solid var(--line);flex:none}
+.hq:hover{color:var(--brand);border-color:#9db8f5;background:#eef4ff}
+.h .hq{margin-left:auto}.h em+.hq{margin-left:6px}
+.tbtn.help{width:auto;padding:0 12px;gap:6px;font-size:12.5px;font-weight:600}
+#help{position:fixed;inset:0;z-index:90;background:#0f172a73;display:none;align-items:center;justify-content:center;padding:24px}
+#help.on{display:flex}
+.hp{width:min(1040px,100%);height:min(86vh,900px);background:#fff;border-radius:16px;box-shadow:0 30px 80px #0f172a59;display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.hp header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px 18px;background:linear-gradient(90deg,#0b1a42,#1d4ed8);color:#fff}
+.hp header h2{margin:0;font-size:16px}.hp header small{color:#bcd0ff}
+.hp header button{margin-left:auto;background:#ffffff1f;border-color:#ffffff40;color:#fff}
+.hp nav{border-right:1px solid var(--line);overflow:auto;padding:10px;background:var(--panel2)}
+.hp nav a{display:block;padding:7px 10px;border-radius:7px;color:var(--ink2);text-decoration:none;font-size:13px;cursor:pointer}
+.hp nav a:hover,.hp nav a.on{background:#e8efff;color:var(--brand);font-weight:600}
+.hb{overflow:auto;padding:8px 28px 40px;font-size:14px;line-height:1.7;color:var(--ink2)}
+.hb section{padding-top:18px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.hb h3{font-size:17px;color:var(--ink);margin:6px 0 8px}
+.hb p{margin:6px 0}.hb ol,.hb ul{margin:6px 0;padding-left:22px}
+.hb table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.hb th,.hb td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.hb th{background:#f1f4f9;color:var(--ink)}
+.hb .tip{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;color:#9a3412;font-size:13px}
+.hb kbd{font:12px Inter;background:#f1f5f9;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.srcl a{display:flex;justify-content:space-between;gap:10px;padding:7px 8px;margin:0 -8px;border-radius:7px;color:var(--brand);text-decoration:none;font-size:12.5px;font-weight:500}
+.srcl a:hover{background:#eef4ff}
+.srcl a small{color:var(--mute);font-weight:400;text-align:right}
+a.ext{color:var(--brand);text-decoration:none;white-space:nowrap;font-size:11.5px}
+a.ext:hover{text-decoration:underline}
+@media(max-width:760px){.hp{grid-template-columns:1fr}.hp nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}.hp nav a{flex:none}.hb{padding:4px 16px 30px}#help{padding:0}.hp{height:100vh;border-radius:0}}
+
+/* ===== v1.9 主題：深海軍藍＋金色細框（海報風） ===== */
+:root{--ff:"Microsoft JhengHei","微軟正黑體","PingFang TC","Heiti TC","Noto Sans TC",sans-serif;
+  --n0:#08112a;--n1:#0d1a38;--n2:#13244a;--n3:#1a2f5c;--gold:#d6b56b;--gold2:#f2d896;--gl:#c9a96140;--gl2:#c9a96175;
+  --bg0:#0a1530;--panel:#0d1a38;--panel2:#0b1631;--line:#c9a96129;--line2:#2c4170;--ink:#f4f6fb;--ink2:#cdd6e6;--mute:#8d9cb8;
+  --brand:#f2d896;--brand2:#d6b56b;--red:#ef5350;--ok:#4caf50;--yel:#f5c842;color-scheme:dark}
+*{font-family:var(--ff)!important}
+.num,.kpi b,.psum b,table.grid td.n,table.ptab td.n,table.ptab td.d{font-variant-numeric:tabular-nums}
+body{color:var(--ink);background:
+  repeating-linear-gradient(135deg,#ffffff06 0 1px,transparent 1px 16px),
+  radial-gradient(ellipse 70% 55% at 50% 28%,#1f3a72 0%,#0f2149 45%,#08112a 100%) fixed}
+::selection{background:#d6b56b55}
+/* 頂部 */
+.top{background:linear-gradient(180deg,#071027,#0b1836);border-bottom:1px solid var(--gl2);box-shadow:0 4px 18px #0006}
+.brand{border-right:1px solid var(--gl)}
+.logo{background:transparent;border:1.5px solid var(--gold);box-shadow:0 0 0 3px #d6b56b1f;border-radius:50%}
+.logo svg{stroke:var(--gold2)}
+.brand h1{letter-spacing:.12em;font-weight:700}
+.case{color:var(--mute)}
+.case b{background:transparent;border:1.5px solid #c9a96199;border-radius:999px;padding:3px 14px;color:var(--ink);font-weight:700}
+.pill{background:#ffffff08;border-color:#ffffff1f;color:var(--ink2)}
+.ver{display:none}
+.vpill{display:flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:999px;background:linear-gradient(180deg,#4fb75a,#3a9a46);color:#fff;font-weight:700;font-size:12.5px;white-space:nowrap;box-shadow:0 0 0 2px #ffffff22,0 4px 12px #3a9a4655}
+.vpill small{font-weight:400;opacity:.9}
+.tbtn{background:#ffffff0a;border-color:#ffffff24;color:var(--ink2)}
+.tbtn:hover,.tbtn.on{background:#d6b56b1f;border-color:#d6b56b88;color:var(--gold2)}
+.tbtn.help{border-color:#d6b56b88;color:var(--gold2)}
+/* 版面 */
+aside{background:#0a1530e6;scrollbar-color:#2c4170 transparent}
+#left{border-right:1px solid var(--gl)}#right{border-left:1px solid var(--gl)}
+.sec{border-bottom:1px solid var(--gl)}
+.h{color:var(--ink);font-size:13.5px;letter-spacing:.04em}
+.h .ic{background:transparent!important;border:1px solid currentColor;border-radius:50%}
+.c-blue{color:#7fb0ff}.c-teal{color:#4fd1c5}.c-pink{color:#f48fb1}.c-violet{color:#b39dff}.c-orange{color:#ffab70}.c-red{color:#ff7b7b}.c-gold{color:var(--gold2)}.c-rose{color:#ff8fa3}.c-slate{color:#a9b6cc}
+.h em{color:var(--mute)}
+label.f{color:var(--mute)}
+input[type=text],select{background:#071027;border-color:#2c4170;color:var(--ink)}
+select option{background:#0d1a38;color:var(--ink)}
+input::placeholder{color:#6f7f9d}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d6b56b2e}
+button{background:#0f1e40;border-color:#2c4170;color:var(--ink2)}
+button:hover{background:#16295a;border-color:#d6b56b88;color:var(--gold2)}
+button.pri{background:linear-gradient(180deg,#f2d896,#c9a24f);border-color:#c9a24f;color:#0b1630;font-weight:700;box-shadow:0 3px 10px #c9a24f40}
+button.pri:hover{background:linear-gradient(180deg,#f7e2ab,#d6b25f);color:#0b1630}
+button.on{background:#d6b56b1f;border-color:#d6b56b;color:var(--gold2)}
+button.spread{background:#d6b56b14;border-color:#d6b56b88;color:var(--gold2)}
+button.spread:hover{background:#d6b56b26;color:#fff}
+.tools button.spread svg{color:var(--gold2)}
+.seg{background:#071027;border:1px solid #2c4170}
+.seg button{background:transparent;color:var(--mute)}
+.seg button.on{background:transparent;color:var(--gold2);box-shadow:inset 0 0 0 1.5px var(--gold);border-radius:999px}
+.tg{color:var(--ink2)}
+.tg input{background:#2c3a58}.tg input:checked{background:var(--gold)}
+.tg input::after{background:#f4f6fb}
+.res a{background:#0f1e40;border-color:#2c4170;color:var(--ink)}
+.res a:hover{background:#16295a;border-color:var(--gold)}
+#sug,.dd,#ctx,#gsug{background:#0d1a38;border:1px solid var(--gl2);box-shadow:0 18px 44px #000a}
+#sug .sh,#sug .sf{background:#091430;border-color:var(--gl)}
+#sug .it{border-bottom-color:#ffffff0d}
+#sug .it.on,#sug .it:hover{background:#d6b56b1a}
+#sug .it b{color:var(--ink)}
+#sug mark,#gsug mark{background:#d6b56b55;color:#fff}
+.srcbox{background:#071027;border-color:#2c4170}
+.lg div{color:var(--ink2)}
+/* 舞台 */
+.kpis{background:transparent}
+.kpi{background:linear-gradient(180deg,#12234a,#0c1a3a);border:1px solid var(--gl);box-shadow:none;border-radius:12px}
+.kpi::after{height:2px;opacity:.9}
+.kpi .ic{background:transparent!important;border:1px solid currentColor;border-radius:50%}
+.kpi span{color:var(--mute)}
+.kpi b{color:#fff;font-size:21px;font-weight:700}
+.tools{background:#0c1a3a;border:1px solid var(--gl2);border-bottom:0;border-radius:4px 4px 0 0}
+.tools .sep{background:#2c4170}
+.tools button:not(.pri) svg{color:var(--gold)}
+#mExp{border-left:1px solid var(--gl)}
+.cv{border:1px solid var(--gl2);border-radius:0 0 4px 4px;box-shadow:inset 0 0 0 6px #08112a,inset 0 0 0 7px #c9a96133}
+#cy{background-color:#0b1836;background-image:
+  radial-gradient(#ffffff10 1px,transparent 1px),
+  repeating-linear-gradient(135deg,#ffffff05 0 1px,transparent 1px 18px),
+  radial-gradient(ellipse at 50% 35%,#1b3367,#0a1530 75%);background-size:24px 24px,auto,auto}
+.nav{background:#0d1a38;border-color:var(--gl2)}
+.nav button{color:var(--ink2)}.nav button:hover{background:#d6b56b1f;color:var(--gold2)}
+.loading{background:#13244a}.loading::after{background:linear-gradient(90deg,transparent,var(--gold),#fff,transparent)}
+#nx{background:#0d1a38}
+/* 空白狀態：海報卡 */
+.ecard{position:relative;background:linear-gradient(180deg,#0f2049f2,#0a1530f7);border:1px solid var(--gl2);border-radius:4px;box-shadow:0 30px 80px #0009;max-width:600px;padding:14px}
+.ecard .pf{border:1px solid #c9a96166;padding:26px 30px 24px}
+.ecard .tagr{display:inline-block;background:#d84040;color:#fff;font-weight:700;font-size:13px;padding:4px 12px;border-radius:3px;letter-spacing:.04em}
+.ecard h3{font-size:34px;line-height:1.2;margin:12px 0 0;color:#fff;font-weight:900;letter-spacing:.06em}
+.ecard .gl{width:150px;height:3px;background:var(--gold);margin:14px 0 12px;border-radius:2px}
+.ecard .gsub{color:var(--gold2);font-weight:700;font-size:15px;letter-spacing:.04em}
+.ecard .eh,.ecard .eb{background:none;padding:0}
+.steps{margin-top:18px}
+.steps li{color:var(--ink2)}
+.steps li span{border-radius:50%;border:1px solid currentColor;background:transparent!important}
+.chips button{background:transparent;border:1.5px solid #c9a96199;color:var(--ink);border-radius:999px;height:30px;padding:0 14px}
+.chips button:hover{border-color:var(--gold2);color:var(--gold2)}
+.chips button.gold{background:var(--gold);color:#0b1630;border-color:var(--gold);font-weight:700}
+.dots3{display:flex;gap:7px;margin-top:16px}.dots3 i{width:9px;height:9px;border-radius:50%;display:block}
+/* 頁尾（狀態列） */
+.status{height:34px;margin-top:10px;background:#071027;border-top:2px solid var(--gold);color:var(--mute)}
+.status b{color:var(--ink)}
+.status>span{flex:none}.status #srcLine{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.status #prog{flex:1 1 auto}
+@media(max-width:1500px){.status #srcLine{display:none}}@media(max-width:1250px){#footBuild,.status>span:nth-child(5){display:none}}
+.status .fv{color:#fff;font-weight:700;letter-spacing:.03em}
+.status .fv em{font-style:normal;color:var(--gold2);margin-left:6px}
+#clock{color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums}
+#prog{color:var(--gold2)}
+#pccProg{color:#f5c842!important}#pdProg{color:#ff8fa3!important}
+/* 右側 */
+.tabs{background:#0a1530;border-bottom:1px solid var(--gl)}
+.tabs button{color:var(--mute);background:transparent}
+.tabs button:hover{color:var(--ink);background:transparent}
+.tabs button.on{color:var(--gold2);border-bottom-color:var(--gold)}
+.tabs button i{background:#16295a;color:var(--ink2)}
+.tabs button.on i{background:#d6b56b2e;color:var(--gold2)}
+.pane{background:#091431}
+.blank{color:var(--mute)}
+.dh{background:linear-gradient(180deg,#12234a,#0d1a38);border-bottom:1px solid var(--gl)}
+.dh h3{color:#fff;font-size:18px}
+.badge{background:#7fb0ff24;color:#a9c8ff}.badge.p{background:#4fd1c524;color:#7fe3d8}.badge.a{background:#ffab7024;color:#ffc59a}.badge.g{background:#f48fb124;color:#f8b4cc}.badge.v{background:#b39dff24;color:#cbbcff}
+.badge.st{background:#4caf5026;color:#86d98b}.badge.st.x{background:#ef535033;color:#ff9a98}
+.acts{background:#0d1a38;border-bottom:1px solid var(--gl)}
+.blk{background:#0d1a38;border:1px solid var(--gl);border-radius:6px}
+.blk h4{color:var(--gold2);letter-spacing:.05em}
+.blk h4 span{background:#16295a;color:var(--ink2)}
+table.kv td{border-bottom-color:#ffffff0f}
+.list a{color:var(--ink)}.list a:hover{background:#d6b56b14;color:var(--gold2)}
+.alert{background:#ef53501a;border-color:#ef535055;color:#ffb4b2}
+.gcard{background:#0d1a38;border-color:var(--gl)}
+.gcard header{border-bottom-color:var(--gl)}
+.gcard header small{background:#16295a;color:var(--ink2)}
+.gcard footer{background:#0a1530;border-top-color:var(--gl)}
+.tbar,.pbar,.psum{background:#0d1a38;border-bottom-color:var(--gl)}
+.psum div{border-color:var(--gl)}
+.psum b{color:#fff}
+.pst{background:#f5c8421a;border-bottom-color:#f5c84244;color:#f5d77a}
+table.grid,table.ptab{background:#0b1631}
+table.grid th,table.ptab th{background:#13244a;color:var(--gold2);border-bottom-color:var(--gl)}
+table.grid td,table.ptab td{border-bottom-color:#ffffff0d;color:var(--ink2)}
+table.grid tbody tr:hover td,table.ptab tbody tr:hover td{background:#d6b56b12}
+table.grid tr.chk td{background:#7fb0ff1a}
+.st0{color:#86d98b}.st1{color:#ff9a98}
+.role.w{background:#4caf5026;color:#86d98b}.role.l{background:#ef535026;color:#ff9a98}.role.b{background:#7fb0ff24;color:#a9c8ff}.role.o{background:#ffffff14;color:#cdd6e6}
+.tp{background:#f5c84226;color:#f5d77a}
+table.ptab a,a.ext,.srcl a{color:var(--gold2)}
+table.ptab.rose td.n,table.ptab .rose td.n{color:#ff8fa3}
+.dd button:hover,#ctx button:hover{background:#d6b56b1a;color:var(--gold2)}
+.dd hr{border-top-color:var(--gl)}
+#ctx .t{border-bottom-color:var(--gl)}
+#tip{background:#071027f5;border:1px solid var(--gl2)}
+#tip td:first-child{color:var(--gold2)}
+#toast{background:#071027;border:1px solid var(--gold);color:var(--ink)}
+.hq{background:transparent;border-color:#c9a96177;color:var(--gold2)}
+.hq:hover{background:#d6b56b26;border-color:var(--gold);color:#fff}
+.srcl a:hover{background:#d6b56b14}
+.srcnote{margin-top:8px;padding:8px 10px;border-radius:5px;background:#ef53501a;border:1px solid #ef535055;color:#ffb4b2;font-size:12px;line-height:1.55}
+/* 使用說明：海報風 */
+#help{background:#020611b8}
+.hp{background:#0b1631;border:1px solid var(--gl2);border-radius:4px;box-shadow:0 30px 90px #000c}
+.hp header{background:linear-gradient(180deg,#0f2049,#0b1836);border-bottom:2px solid var(--gold);padding:16px 20px}
+.hp header h2{font-size:20px;letter-spacing:.08em;color:#fff}
+.hp header small{color:var(--gold2)}
+.hp header button{background:transparent;border:1.5px solid #c9a96199;color:var(--ink);border-radius:999px}
+.hp nav{background:#091431;border-right:1px solid var(--gl)}
+.hp nav a{color:var(--ink2)}
+.hp nav a:hover,.hp nav a.on{background:#d6b56b1a;color:var(--gold2)}
+.hb{color:var(--ink2)}
+.hb section{border-bottom:1px solid var(--gl)}
+.hb h3{color:#fff;font-size:19px;letter-spacing:.05em;padding-bottom:8px;position:relative}
+.hb h3::after{content:"";position:absolute;left:0;bottom:0;width:64px;height:3px;background:var(--gold);border-radius:2px}
+.hb th,.hb td{border-color:#ffffff1a}
+.hb th{background:#13244a;color:var(--gold2)}
+.hb .tip{background:#f5c84214;border-color:#f5c84255;color:#f5d77a}
+.hb kbd{background:#16295a;border-color:#2c4170;color:#fff}
+.hb code{color:var(--gold2)}
+.verify{margin:16px 0 4px;border:1px solid #ef535088;background:linear-gradient(180deg,#ef53501f,#ef53500d);border-radius:4px;padding:14px 16px}
+.verify .tagr{display:inline-block;background:#d84040;color:#fff;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:3px;letter-spacing:.05em}
+.verify p{margin:8px 0 0;color:#ffe1e0;font-size:14px;line-height:1.75}
+.verify b{color:#fff}
+.hfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:10px;border-top:2px solid var(--gold);font-size:12px;color:var(--mute)}
+.hfoot b{color:#fff}
+/* 圖上搜尋列 */
+.gsearch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 120px));z-index:9}
+.gsearch .gbox{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;background:#0a1530ee;border:1.5px solid #c9a961aa;border-radius:999px;box-shadow:0 10px 30px #0008;backdrop-filter:blur(6px)}
+.gsearch .gbox:focus-within{border-color:var(--gold2);box-shadow:0 0 0 3px #d6b56b33,0 10px 30px #0008}
+.gsearch svg{width:16px;height:16px;stroke:var(--gold2);fill:none;stroke-width:2;flex:none}
+.gsearch input{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;height:36px!important;padding:0!important;color:#fff;font-size:14px}
+.gsearch kbd{font-size:11px;color:var(--mute);border:1px solid #2c4170;border-radius:4px;padding:0 6px;flex:none}
+.gsearch .gx{width:28px;height:28px;padding:0;border-radius:50%;justify-content:center;border:0;background:transparent;color:var(--mute);display:none}
+.gsearch .gx:hover{color:#fff;background:#ffffff14}
+#gsug{position:absolute;left:0;right:0;top:46px;border-radius:10px;display:none;overflow:hidden;max-height:min(420px,60vh);overflow-y:auto}
+#gsug .gh{display:flex;justify-content:space-between;padding:7px 14px;font-size:11.5px;color:var(--mute);background:#091430;border-bottom:1px solid var(--gl)}
+#gsug .gi{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 14px;cursor:pointer;border-bottom:1px solid #ffffff0b}
+#gsug .gi.on,#gsug .gi:hover{background:#d6b56b1a}
+#gsug .gi .k{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid currentColor}
+#gsug .gi b{display:block;font-size:13.5px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gsug .gi small{display:block;font-size:11.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gsug .gi em{font-style:normal;font-size:11px;color:var(--gold2);border:1px solid #c9a96166;border-radius:999px;padding:1px 8px;white-space:nowrap}
+#gsug .gm{padding:14px;font-size:12.5px;color:var(--mute)}
+@media(max-width:1000px){.vpill small{display:none}.gsearch{top:10px;width:calc(100% - 70px);left:12px;transform:none}}
+@media(max-width:700px){#empty{place-items:start center;overflow:auto;padding:62px 10px 70px}.ecard{padding:6px}.ecard .pf{padding:16px 16px 14px}.ecard h3{font-size:23px}.ecard .gsub{font-size:13.5px}.ecard .tagr{font-size:12px}.steps li{font-size:12.5px}
+.vpill{display:none}.status .fsrc{display:none}}
 </style>
 </head>
 <body>
 <header class="top">
+  <button class="tbtn on" id="tLeft" title="收起／拉開查詢欄"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
   <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.3 7l7.4.8M7.2 8.2l2 7.4M16.6 10.1l-5 6"/></svg></div><h1>公司關聯圖譜</h1></div>
   <div class="case">目前案件 <b id="caseName">尚未查詢</b></div>
   <span class="sp"></span>
   <div class="pill g" title="經濟部商工登記 API，需代理"><span class="dot" id="dGcis"></span>商工 API</div>
   <div class="pill g" title="g0v 台灣公司資料 API"><span class="dot idle" id="dG0v"></span>g0v 公司資料</div>
+  <div class="pill g" title="g0v 政府採購資料 API"><span class="dot idle" id="dPcc"></span>採購 API</div>
+  <div class="pill g" title="政治獻金資料（監察院公開資料，江明宗整理）"><span class="dot idle" id="dPd"></span>政治獻金</div>
   <div class="ver"><div id="verLine"></div><div id="buildLine"></div></div>
+  <div class="vpill" id="vPill" title="程式版本與建置時間"></div>
+  <div class="tgrp"><button class="tbtn help" id="tHelp" title="使用說明"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.6-2.5 2-2.5 3.5M12 17v.5"/></svg>使用說明</button><button class="tbtn" id="tFocus" title="專注模式：關係圖佔滿畫面"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="tbtn on" id="tRight" title="收起／拉開明細欄"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button></div>
 </header>
+<div id="scrim"></div>
 <div class="app" id="app">
 <aside id="left">
   <div class="sec">
-    <div class="h"><span class="ic c-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>查詢起點</div>
+    <div class="h"><span class="ic c-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>查詢起點<button class="hq" data-help="h-search" title="說明">?</button></div>
     <div class="seg" id="mode">
       <button data-m="company" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></svg>公司</button><button data-m="person"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5.5 19.5c1.2-3.4 3.6-5 6.5-5s5.3 1.6 6.5 5"/></svg>人名</button><button data-m="addr"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-10a6 6 0 0112 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>地址</button>
     </div>
@@ -230,7 +522,7 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
     <div class="res" id="results"></div>
   </div>
   <div class="sec">
-    <div class="h"><span class="ic c-teal"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>展開參數</div>
+    <div class="h"><span class="ic c-teal"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>展開參數<button class="hq" data-help="h-expand" title="說明">?</button></div>
     <div class="grid3">
       <div><label class="f" for="depth">層數</label><select id="depth"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></div>
       <div><label class="f" for="cap">單點上限</label><select id="cap"><option>20</option><option selected>40</option><option>80</option><option>150</option></select></div>
@@ -238,24 +530,40 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
     </div>
     <div style="margin-top:8px">
       <label class="tg">以董監事姓名反查其他公司<input type="checkbox" id="autoPerson" checked></label>
-      <label class="tg">比對同址／同棟公司<input type="checkbox" id="autoAddr" checked></label>
+      <label class="tg">比對同地址的公司<input type="checkbox" id="autoAddr" checked></label>
+      <label class="f">地址比對範圍</label>
+      <div class="seg two" id="addrScope"><button data-v="same" class="on">同址（同樓層）</button><button data-v="bld">同棟（同門牌）</button></div>
       <label class="tg">展開時包含經理人<input type="checkbox" id="withMgr"></label>
+      <label class="tg">顯示歷年（曾任）董監事<input type="checkbox" id="showFormer" checked></label>
+      <label class="tg">自動查詢採購案件<input type="checkbox" id="autoPcc" checked></label>
+      <label class="f" for="pccMax">每家公司最多讀取採購公告</label>
+      <select id="pccMax"><option value="100">100 筆</option><option value="300" selected>300 筆</option><option value="1000">1,000 筆</option></select>
     </div>
   </div>
   <div class="sec">
-    <div class="h"><span class="ic c-pink"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" stroke-dasharray="3 3"/><circle cx="9" cy="11" r="2"/><circle cx="15" cy="13" r="2"/></svg></span>集團認定 <em>以色框圈起</em></div>
+    <div class="h"><span class="ic c-rose"><svg viewBox="0 0 24 24"><path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18M12 3l9 5H3z"/></svg></span>政治獻金<button class="hq" data-help="h-pcc" title="說明">?</button></div>
+    <label class="tg">查詢公司的政治獻金<input type="checkbox" id="autoPd" checked></label>
+    <label class="tg">查詢董監事個人的政治獻金<input type="checkbox" id="pdPerson" checked></label>
+    <label class="tg">在圖上顯示受贈政治人物／政黨<input type="checkbox" id="pdShow" checked></label>
+    <label class="f" for="pdTop">每位捐贈者最多顯示受贈對象</label>
+    <select id="pdTop"><option value="5">5 位</option><option value="10" selected>10 位</option><option value="20">20 位</option><option value="999">全部</option></select>
+    <p class="note">個人捐贈以姓名比對，同名者以身分證前三碼區分，仍可能不是同一人。</p>
+  </div>
+  <div class="sec">
+    <div class="h"><span class="ic c-pink"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" stroke-dasharray="3 3"/><circle cx="9" cy="11" r="2"/><circle cx="15" cy="13" r="2"/></svg></span>集團認定 <em>以色框圈起</em><button class="hq" data-help="h-group" title="說明">?</button></div>
     <label class="tg">顯示集團框<input type="checkbox" id="gOn" checked></label>
     <label class="tg">共同董監事（姓名相同）<input type="checkbox" id="gDir" checked></label>
     <label class="tg">法人董監事（投資關係）<input type="checkbox" id="gCorp" checked></label>
     <label class="tg">同一地址（含樓層）<input type="checkbox" id="gAddr" checked></label>
     <label class="tg">同棟（同門牌不同樓層）<input type="checkbox" id="gBld"></label>
+    <label class="tg">曾任董監事也列入認定<input type="checkbox" id="gFormer"></label>
     <label class="f" for="addrMax">同門牌家數超過此數，不列入認定</label>
     <select id="addrMax"><option>10</option><option selected>20</option><option>50</option><option value="99999">不限</option></select>
     <p class="note">家數過多的門牌，常是商務中心或記帳代辦地址。</p>
   </div>
   <div class="sec">
     <details class="conn" id="conn">
-      <summary><div class="h"><span class="ic c-violet"><svg viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 01-10 0zM12 16v5"/></svg></span>資料連線 <em>點此展開</em></div></summary>
+      <summary><div class="h"><span class="ic c-violet"><svg viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 01-10 0zM12 16v5"/></svg></span>資料連線 <em>點此展開</em><button class="hq" data-help="h-data" title="說明">?</button></div></summary>
       <div class="srcbox"><b><span class="dot idle" id="dG0v2"></span>g0v 台灣公司資料 API</b><small>免設定、可直接連線。提供公司資料、董監事名單、人名反查、地址搜尋。資料由民間每日彙整商工與稅籍資料，可能略晚於官方。</small></div>
       <div class="srcbox"><b><span class="dot" id="dGcis2"></span>經濟部商工登記 API（官方即時）</b><small>設定代理後，公司基本資料與董監事（13863）改以官方即時資料為準。</small>
         <label class="f" for="proxy">代理網址（含 {url}）</label>
@@ -265,7 +573,7 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
     </details>
   </div>
   <div class="sec">
-    <div class="h"><span class="ic c-orange"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>圖例</div>
+    <div class="h"><span class="ic c-orange"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>圖例<button class="hq" data-help="h-legend" title="說明">?</button></div>
     <div class="lg">
       <div><span class="sw" style="background:#1d4ed8;border-color:#1d4ed8"></span>查詢起點</div>
       <div><span class="sw"></span>公司（已展開）</div>
@@ -277,6 +585,12 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
       <div><span class="ln" style="border-color:#14b8a6"></span>董監事職務</div>
       <div><span class="ln" style="border-color:#7c3aed;border-top-width:3px"></span>法人董監事</div>
       <div><span class="ln" style="border-color:#f97316;border-top-style:dashed"></span>登記於門牌</div>
+      <div><span class="ln" style="border-color:#94a3b8;border-top-style:dashed"></span>曾任董監事</div>
+      <div><span class="sw" style="border-color:#f59e0b;background:#fef3c7;border-radius:7px"></span>有採購案件</div>
+      <div><span class="sw" style="border-color:#f43f5e;background:#ffe4e6;border-radius:7px"></span>政治獻金總額</div>
+      <div><span class="sw" style="background:#e11d48;border-color:#e11d48;border-radius:4px;width:13px"></span>受贈政治人物</div>
+      <div><span class="ln" style="border-color:#f43f5e;border-top-width:3px"></span>政治獻金</div>
+      <div><span class="sw" style="border-color:#64748b;box-shadow:3px -3px 0 -1px #0a1530,3px -3px 0 0 #94a3b8"></span>堆疊（點一下展開）</div>
     </div>
     <p class="note">董監事資料沒有身分證字號，人物依姓名合併，可能把同名不同人併在一起；集團框只是篩選線索，須另行查證。</p>
   </div>
@@ -289,31 +603,43 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
     <div class="kpi" style="--k:#ea580c"><div class="ic c-orange"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-10a6 6 0 0112 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></div><div><span>登記門牌</span><b id="kA">0</b></div></div>
     <div class="kpi" style="--k:#7c3aed"><div class="ic c-violet"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></div><div><span>關係</span><b id="kE">0</b></div></div>
     <div class="kpi" style="--k:#db2777"><div class="ic c-pink"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" stroke-dasharray="3 3"/><circle cx="9" cy="11" r="2"/><circle cx="15" cy="13" r="2"/></svg></div><div><span>集團</span><b id="kG">0</b></div></div>
+    <div class="kpi" style="--k:#d97706"><div class="ic c-gold"><svg viewBox="0 0 24 24"><path d="M9 4h6l1 3H8z"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 12h6M9 16h4"/></svg></div><div><span>採購案件</span><b id="kT">0</b></div></div>
+    <div class="kpi" style="--k:#e11d48"><div class="ic c-rose"><svg viewBox="0 0 24 24"><path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18M12 3l9 5H3z"/></svg></div><div><span>政治獻金</span><b id="kD">0</b></div></div>
     <div class="kpi" style="--k:#dc2626"><div class="ic c-red"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></div><div><span>非核准設立</span><b id="kX">0<small>家</small></b></div></div>
   </div>
   <div class="tools">
+    <div class="tscroll">
     <button id="bBox" title="開啟後拖曳背景框選"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>框選</button>
     <button id="bAll" title="Ctrl+A">全選</button>
     <span class="sep"></span>
-    <button id="bExpand"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>展開選取</button>
-    <button id="bKeep">只留選取</button>
+    <button id="bExpand" title="展開選取的節點"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>展開</button>
+    <button id="bKeep" title="只保留選取的節點">只留</button>
     <button id="bDel" title="Delete" class="danger"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>刪除</button>
     <button id="bClear">全刪</button>
+    <div class="menu" id="mStack"><button id="bStack" title="依各種條件堆疊節點"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="9" width="13" height="11" rx="2"/><path d="M7 6h12a1 1 0 011 1v10"/></svg>堆疊 ▾</button>
+      <div class="dd fx">
+        <div class="t">依地址</div><button data-s="addrSame">同址公司各成一疊（同樓層）</button><button data-s="addrBld">同棟公司各成一疊（同門牌）</button>
+        <hr><div class="t">依關係</div><button data-s="groups">每個集團各成一疊</button><button data-s="leaves">各節點的末端節點</button><button data-s="sel">目前選取的節點</button>
+        <hr><div class="t">依類型</div><button data-s="persons">全部自然人</button><button data-s="formers">只有曾任職務的自然人</button><button data-s="addrs">全部登記門牌</button><button data-s="pols">全部受贈政治人物／政黨</button>
+        <hr><div class="t">依查詢結果</div><button data-s="dead">非核准設立的公司</button><button data-s="unexp">尚未展開的公司</button><button data-s="won">有得標紀錄的公司</button><button data-s="noPcc">查無採購案件的公司</button><button data-s="donor">有政治獻金紀錄的公司與人物</button><button data-s="noPd">查無政治獻金的公司</button>
+        <hr><button data-s="unstackAll">展開全部堆疊</button><button data-help="h-tidy">堆疊怎麼用？</button>
+      </div></div>
     <button id="bUndo" title="Ctrl+Z"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>
     <span class="sep"></span>
-    <select id="layout" title="排版"><option value="cose">力導向排版</option><option value="concentric">同心圓</option><option value="breadthfirst">階層</option><option value="grid">格狀</option></select>
+    <select id="layout" title="排版"><option value="cose">力導向</option><option value="concentric">同心圓</option><option value="breadthfirst">階層</option><option value="grid">格狀</option></select>
+    <select id="spacing" title="節點間距" aria-label="節點間距"><option value="1">緊密</option><option value="1.5">標準</option><option value="2.2" selected>寬鬆</option><option value="3.2">極寬</option></select>
+    <button id="bSpread" class="spread" title="加大間距並重新排版"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>一鍵拉開</button>
     <button id="bLayout" title="重新排版"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg></button>
     <button id="bLbl" class="on">線上標籤</button>
-    <span class="sp"></span>
+    </div>
     <div class="menu" id="mExp">
       <button class="pri" id="bExp"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>下載</button>
       <div class="dd">
-        <label>輸出底色<select id="expTheme"><option value="light" selected>白底（列印、卷證）</option><option value="dark">深色（簡報）</option></select></label>
         <label>解析度<select id="expScale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label>
         <hr><div class="t">圖面</div>
         <button data-x="png">PNG 圖片</button><button data-x="jpg">JPG 圖片</button><button data-x="pdf">PDF 文件</button>
         <hr><div class="t">資料</div>
-        <button data-x="nodes">公司與人物清單 CSV</button><button data-x="edges">關係明細 CSV</button>
+        <button data-x="nodes">公司與人物清單 CSV</button><button data-x="edges">關係明細 CSV</button><button data-x="pcc">採購案件清單 CSV</button><button data-x="pd">政治獻金清單 CSV</button>
         <hr><div class="t">圖檔</div>
         <button data-x="json">儲存圖檔 JSON</button><button data-x="load">開啟圖檔 JSON</button>
       </div>
@@ -322,25 +648,31 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
   </div>
   <div class="cv">
     <div id="cy"></div>
+    <div class="gsearch"><div class="gbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input type="text" id="gs" placeholder="搜尋圖上節點：公司、統編、人名、地址…" autocomplete="off" aria-label="搜尋圖上節點"><button class="gx" id="gsx" title="清除">×</button><kbd>/</kbd></div><div id="gsug"></div></div>
+    <button id="nx" title="刪除此節點">×</button>
     <div class="loading" id="loading"></div>
     <div class="nav">
       <button id="bIn" title="放大"><svg class="i" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
       <button id="bOut" title="縮小"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
       <button id="bFit" title="全圖"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
-    <div id="empty"><div class="ecard">
-      <div class="eh"><h3>從一家公司、一個人或一個地址開始</h3><p>即時連線公司登記資料，自動串連董監事與登記門牌，彙整成關聯圖。</p></div>
-      <div class="eb"><ol class="steps">
+    <div id="empty"><div class="ecard"><div class="pf">
+      <span class="tagr">政風查核視角・官方公開資料串連</span>
+      <h3>公司關聯圖譜<br>董監事・地址・採購・獻金</h3>
+      <div class="gl"></div>
+      <div class="gsub">一家公司、一個人或一個地址，串出整張關係網</div>
+      <ol class="steps">
         <li><span class="c-blue">1</span>在左側輸入統一編號、公司名稱、人名或地址，輸入時會列出候選項目</li>
-        <li><span class="c-teal">2</span>雙擊節點往外展開；右鍵開啟功能選單；滑鼠停留顯示原始資料</li>
-        <li><span class="c-orange">3</span>拖曳、框選、刪除整理後，從右上角下載 PNG、JPG、PDF</li>
+        <li><span class="c-teal">2</span>雙擊節點往外展開；圖上方搜尋列可直接找到任一節點</li>
+        <li><span class="c-orange">3</span>太擠時按「一鍵拉開」；整理後從右上角下載 PNG、JPG、PDF</li>
       </ol>
-      <div class="chips"><button data-ex="22099131">範例：22099131</button><button data-ex="20828393">範例：20828393</button></div></div>
-    </div></div>
+      <div class="chips"><button data-ex="22099131">範例：22099131</button><button data-ex="20828393">範例：20828393</button><button class="gold" data-help="h-start">完整使用說明 →</button></div>
+      <div class="dots3"><i style="background:#ef5350"></i><i style="background:#f5c842"></i><i style="background:#4caf50"></i></div>
+    </div></div></div>
   </div>
   <div class="status">
-    <span>API 查詢 <b class="num" id="nApi">0</b> 次</span><span>最後查詢 <b id="lastQ">—</b></span><span id="srcLine"></span>
-    <span id="prog"></span>
+    <span class="fv" id="footVer"></span><span id="footBuild"></span><span id="clock"></span><span>API 查詢 <b class="num" id="nApi">0</b> 次</span><span>最後查詢 <b id="lastQ">—</b></span><span id="srcLine" class="fsrc"></span>
+    <span id="pccProg" style="color:#b45309"></span><span id="pdProg" style="color:#be123c"></span><span id="prog"></span>
   </div>
 </section>
 
@@ -348,13 +680,110 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
   <div class="tabs" id="tabs">
     <button data-t="detail" class="on">明細</button>
     <button data-t="groups">集團 <i id="tG">0</i></button>
-    <button data-t="table">公司清單 <i id="tC">0</i></button>
+    <button data-t="pcc">採購 <i id="tP">0</i></button>
+    <button data-t="pd">獻金 <i id="tD">0</i></button>
+    <button data-t="table">節點清單 <i id="tC">0</i></button>
   </div>
   <div class="pane on" id="p-detail"><div class="blank">點選圖上的公司、人物或地址，<br>這裡會顯示登記資料與相連關係。</div></div>
   <div class="pane" id="p-groups"></div>
+  <div class="pane" id="p-pcc"></div>
+  <div class="pane" id="p-pd"></div>
   <div class="pane" id="p-table"></div>
 </aside>
 </div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="hp">
+<header><h2 id="helpTitle">公司關聯圖譜 使用說明</h2><small id="helpVer"></small><button id="helpClose">關閉 Esc</button></header>
+<nav id="helpNav"></nav>
+<div class="hb" id="helpBody">
+<div class="verify"><span class="tagr">使用前必讀</span><p>本系統彙整民間整理的公開資料，<b>只能作為初步篩選的線索，不能直接作為認定事實的依據</b>。圖上的任何關聯（同名、同址、共同董監事、採購、政治獻金），<b>使用者仍須自行進一步查詢、確認</b>：點節點右側「資料來源與詳細資訊」開啟原始資料核對，必要時調閱公司登記卷宗、向主管機關函詢，或以官方系統重新查證後，才能引用。</p></div>
+<section id="h-intro" data-t="系統簡介"><h3>系統簡介</h3>
+<p>輸入一家公司、一個人或一個地址，系統即時串連董監事、登記地址、採購案件與政治獻金，把相關企業彙整成一張可整理、可下載的關係圖。所有查詢都在你自己的瀏覽器內進行，不會記錄在伺服器上。</p>
+<table><tr><th>資料</th><th>來源</th></tr>
+<tr><td>公司基本資料、董監事、歷年董監事異動、人名與地址檢索</td><td>g0v 台灣公司資料（免設定）</td></tr>
+<tr><td>公司基本資料、董監事（官方即時，選用）</td><td>經濟部商工登記 API（需代理）</td></tr>
+<tr><td>採購案件</td><td>g0v 政府採購資料（政府電子採購網公告）</td></tr>
+<tr><td>政治獻金</td><td>監察院政治獻金公開查閱平臺資料（江明宗整理）</td></tr></table>
+<p>點選圖上任何節點或連線，右側「明細」的「資料來源與詳細資訊」可開啟原始資料頁面查證；節點右鍵選單也可直接開啟。系統顯示的內容可能有延遲、缺漏或同名誤併，<b>請使用者自行進一步查詢確認</b>。</p></section>
+<section id="h-start" data-t="快速開始"><h3>快速開始</h3>
+<ol><li>左側「查詢起點」選「公司」，輸入統一編號或公司名稱，從候選清單點選，或按「查詢」。</li>
+<li>系統自動往外展開 2 層，並在背景查詢採購與政治獻金，狀態列顯示進度。</li>
+<li>雙擊節點再往外展開；圖上方的搜尋列輸入關鍵字，可直接跳到該節點；太擠時按「一鍵拉開」；整理後按右上角「下載」。</li>
+<li>看到可疑關聯時，點右側「資料來源與詳細資訊」到原始來源<b>自行進一步查詢確認</b>。</li></ol>
+<p class="tip">請用 Chrome 或 Edge 開啟。在檔案預覽視窗內使用時，外部連線與下載可能被擋。</p></section>
+<section id="h-search" data-t="查詢方式"><h3>查詢方式</h3>
+<table><tr><th>模式</th><th>輸入</th><th>結果</th></tr>
+<tr><td>公司</td><td>8 碼統編，或名稱的一部分</td><td>輸入時列出候選公司；以該公司為起點展開</td></tr>
+<tr><td>人名</td><td>完整姓名</td><td>反查此人擔任代表人、董監事的公司</td></tr>
+<tr><td>地址</td><td>路名與門牌，寫到「號」</td><td>輸入時列出可能門牌與登記家數；列出該門牌的公司</td></tr></table>
+<p>候選清單可用 <kbd>↑</kbd><kbd>↓</kbd> 選擇、<kbd>Enter</kbd> 確認、<kbd>Esc</kbd> 關閉。打開「疊加到現有圖」時，新查詢會加在目前的圖上，不清除原有節點，可用來比對兩家公司是否相連。</p>
+<p><b>圖上搜尋列</b>：關係圖上方的搜尋列只搜尋目前圖上的節點（含堆疊內的節點）。輸入公司名稱、統編、人名或地址的關鍵字，下方會列出符合項目，用 <kbd>↑</kbd><kbd>↓</kbd> 選擇後按 <kbd>Enter</kbd>（或直接點選），畫面會移到該節點並閃爍標示，右側同時顯示明細；在堆疊內的節點會自動展開堆疊。在畫面任一處按 <kbd>/</kbd> 可直接跳到搜尋列。</p></section>
+<section id="h-legend" data-t="圖例與判讀"><h3>圖例與節點判讀</h3>
+<table><tr><th>圖上樣式</th><th>代表</th></tr>
+<tr><td>深藍卡片加光暈</td><td>查詢起點</td></tr>
+<tr><td>藍色色條卡片（實線／虛線框）</td><td>公司（已展開／尚未展開，雙擊展開）</td></tr>
+<tr><td>紅色色條卡片</td><td>非核准設立的公司（解散、撤銷、廢止等）</td></tr>
+<tr><td>紫色色條卡片</td><td>投資法人；點線框為未查得統編</td></tr>
+<tr><td>青綠頭像／灰色虛線圈頭像</td><td>自然人／只有曾任職務的自然人</td></tr>
+<tr><td>頭像右上紅色「獻」</td><td>此人有政治獻金紀錄</td></tr>
+<tr><td>橙色圖釘</td><td>登記門牌</td></tr>
+<tr><td>紅色方塊（政黨紫色）</td><td>受贈政治人物或政黨</td></tr>
+<tr><td>卡片上的金色／紅色標籤</td><td>採購案件數／政治獻金總額</td></tr>
+<tr><td>青綠實線</td><td>現任董監事職務</td></tr>
+<tr><td>灰色虛線</td><td>曾任董監事，標示卸任時間</td></tr>
+<tr><td>紫色箭頭</td><td>法人董監事，指向被投資公司</td></tr>
+<tr><td>橙色虛線</td><td>登記於該門牌，線上標示樓層</td></tr>
+<tr><td>紅色箭頭</td><td>政治獻金，線越粗金額越高</td></tr>
+<tr><td>彩色虛線方框</td><td>集團線索</td></tr><tr><td>疊卡</td><td>堆疊，點一下展開</td></tr></table>
+<p>滑鼠停在節點或連線上會顯示原始資料；指到節點時，其他不相關節點會淡化。</p></section>
+<section id="h-expand" data-t="展開與參數"><h3>展開與參數設定</h3>
+<table><tr><th>設定</th><th>預設</th><th>說明</th></tr>
+<tr><td>層數</td><td>2</td><td>3 層時節點會快速增加</td></tr>
+<tr><td>單點上限</td><td>40</td><td>超過時節點出現紅色光暈，可在明細按「全部列出」</td></tr>
+<tr><td>全圖上限</td><td>400</td><td>達到後停止自動展開，改為手動雙擊展開</td></tr>
+<tr><td>地址比對範圍</td><td>同址</td><td>同址＝含樓層相同；同棟＝同門牌所有樓層。同址模式下點門牌可「加入同棟其他樓層」</td></tr>
+<tr><td>顯示歷年（曾任）董監事</td><td>開</td><td>依董監事異動紀錄加入已卸任者</td></tr>
+<tr><td>自動查詢採購案件</td><td>開，每家 300 則</td><td>可調為 100 或 1,000 則</td></tr></table>
+<p>單擊節點看明細；雙擊往外展開；右鍵開啟功能選單（展開、設為起點、堆疊、開啟資料來源、聚焦、固定位置、刪除）。</p></section>
+<section id="h-group" data-t="集團認定"><h3>集團認定</h3>
+<p>符合任一勾選條件的公司會圈在同一個彩色方框：共同董監事（姓名相同）、法人董監事、同一地址（含樓層）、同棟（預設關）、曾任董監事（預設關）。同門牌家數超過設定值（預設 20 家）不列入認定，因為這類地址常是商務中心或記帳代辦地址。右側「集團」分頁列出各集團成員與認定依據。</p>
+<p class="tip">集團方框只是篩選線索，不等於法律上的關係企業或實質受益關係，須另行調閱登記卷宗，由使用者自行進一步查詢確認。</p></section>
+<section id="h-pcc" data-t="採購與政治獻金"><h3>採購資訊與政治獻金</h3>
+<p><b>採購分頁</b>：案件數、得標件數、得標之總決標金額合計、臺北市機關件數；各欄可點標題排序，可篩選「全部／僅得標／臺北市機關」。「公告」開啟政府電子採購網原始公告，「檢視」開啟該標案的完整公告歷程。</p>
+<p><b>獻金分頁</b>：捐贈筆數、總額、捐贈者數、受贈對象數；各欄可排序，可篩選「全部／公司／個人」。「資料檔」開啟該捐贈者的監察院資料彙整檔，點受贈對象可看其全部捐贈者。</p>
+<p>受贈政治人物與政黨會成為節點，捐贈者拉紅色箭頭過去；滑鼠停在紅線上看明細。個人捐贈旁標示身分證前三碼，有多位同名捐贈人時加註 ⚠。</p></section>
+<section id="h-tidy" data-t="整理圖面"><h3>整理圖面：拉開、堆疊、刪除</h3>
+<ul><li><b>一鍵拉開</b>：間距依緊密 → 標準 → 寬鬆 → 極寬加大並重新排版，自動消除重疊。</li>
+<li><b>堆疊 ▾</b>：依地址（同址、同棟）、依關係（集團、末端節點、選取節點）、依類型（自然人、曾任者、門牌、受贈對象）、依查詢結果（非核准設立、尚未展開、有得標、查無採購、有或無政治獻金）。可連續套用形成組合，例如先「同棟公司」再「全部自然人」；點疊卡展開，「展開全部堆疊」回到原貌。</li>
+<li><b>刪除</b>：滑鼠移到節點，點右上角紅色 ×；或在右側「節點清單」篩選後勾選，按「刪除勾選」或「堆疊勾選」。</li>
+<li><b>復原</b>：所有刪除、堆疊都可按「復原」或 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 還原，最多 30 步。</li>
+<li><b>面板</b>：頂部左右兩端按鈕收起或拉開兩側；「專注模式」讓關係圖佔滿畫面。</li></ul></section>
+<section id="h-download" data-t="下載與存檔"><h3>下載與存檔</h3>
+<p>右上角「下載」：圖面（PNG、JPG、PDF，白底，附案件名稱、產出時間、資料來源、圖例與查證提醒）；公司與人物清單、關係明細、採購案件清單、政治獻金清單（CSV，可用 Excel 開啟）；圖檔 JSON（可再開啟接續分析）。圖面太大時解析度會自動調降。</p></section>
+<section id="h-data" data-t="資料連線"><h3>資料連線</h3>
+<p>不需任何設定即可使用 g0v 公司資料、採購與政治獻金資料。若要以經濟部商工登記 API 的官方即時資料為準，請由管理者部署代理程式（Cloudflare Worker），把網址填入左側「資料連線 → 代理網址」，格式為 <code>https://&lt;代理網址&gt;/?url={url}</code>，再按「測試連線」。頂部的燈號顯示各資料來源的連線狀態：綠色正常、紅色失敗、黃色尚未使用。</p></section>
+<section id="h-limit" data-t="資料限制"><h3>資料限制與判讀注意事項</h3>
+<ol><li>董監事資料沒有身分證字號，人物依姓名合併，可能把同名不同人併在一起。</li>
+<li>同址不等於同一集團；商務中心、記帳代辦地址常有數十家公司。地址寫法不一已統一處理，但不保證完全不漏。</li>
+<li>g0v 資料為民間每日彙整，可能略晚於官方；明細會標示彙整日。</li>
+<li>曾任董監事只能查到 g0v 開始記錄後才卸任的人；人名反查只查得到目前職務。</li>
+<li>總決標金額是整個標案的金額，多家共同得標時不是單一廠商分得的金額。</li>
+<li>政治獻金以整理者收錄的監察院資料為準，後續更正、返還、繳庫不一定已反映。</li></ol>
+<p class="tip">本圖是篩選線索，不是證據。引用任何關聯前，使用者仍須自行進一步查詢、確認：點「資料來源與詳細資訊」開啟原始資料，並以官方系統或登記卷宗核對。</p></section>
+<section id="h-faq" data-t="常見問題"><h3>常見問題</h3>
+<table><tr><th>狀況</th><th>處理方式</th></tr>
+<tr><td>頂部燈號變紅、顯示無法連線</td><td>確認網路；若在預覽視窗內，改在瀏覽器開啟</td></tr>
+<tr><td>出現「查詢過於頻繁」</td><td>稍後再試，或調低層數、單點上限</td></tr>
+<tr><td>採購或獻金分頁顯示失敗</td><td>點分頁上的「重試」</td></tr>
+<tr><td>圖太擠、字太小</td><td>按「一鍵拉開」或用堆疊；看全貌按「全圖」</td></tr>
+<tr><td>不小心刪除或堆疊</td><td>按「復原」或 Ctrl+Z</td></tr>
+<tr><td>下載圖片失敗</td><td>先刪除部分節點，或把解析度調為 1×</td></tr>
+<tr><td>官方商工登記連結顯示錯誤</td><td>改點「g0v 台灣公司資料」連結，頁面上也有商工登記入口</td></tr>
+<tr><td>新版上傳後畫面沒變</td><td>按 Ctrl+F5；版本號與建置時間在右上角綠色標籤及頁尾</td></tr>
+<tr><td>圖上搜尋找不到</td><td>搜尋列只找圖上的節點；圖上沒有的公司請用左側「查詢起點」</td></tr>
+<tr><td>系統顯示的資料可以直接引用嗎？</td><td>不行。請使用者自行到原始來源進一步查詢確認後再引用</td></tr></table>
+<div class="hfoot"><span><b>公司關聯圖譜</b>｜版本 <b id="hfVer"></b>｜建置 <b id="hfBuild"></b></span><span>本說明所述資料僅供參考，請使用者自行進一步查詢確認</span></div></section>
+</div></div></div>
 <div id="ctx"></div>
 <div id="tip"></div>
 <div id="toast"></div>
@@ -363,7 +792,7 @@ table.grid td.n{font-family:Inter;font-variant-numeric:tabular-nums;color:var(--
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.2.1',BUILD='2026-12-03';
+const VERSION='1.9.0',BUILD='2026-12-04 06:45';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -383,16 +812,21 @@ const ICON={
 };
 
 /* ---------- 設定保存 ---------- */
-const SET=['proxy','depth','cap','maxn','autoPerson','autoAddr','withMgr','gOn','gDir','gCorp','gAddr','gBld','addrMax','expTheme','expScale','layout'];
+const SET=['proxy','depth','cap','maxn','autoPerson','autoAddr','withMgr','showFormer','autoPcc','pccMax','gFormer','autoPd','pdPerson','pdShow','pdTop','gOn','gDir','gCorp','gAddr','gBld','addrMax','expScale','layout','spacing'];
 for(const k of SET){const el=$('#'+k),v=LS.get(k,null);if(v!=null){el.type==='checkbox'?el.checked=v:el.value=v}el.addEventListener('change',()=>LS.set(k,el.type==='checkbox'?el.checked:el.value))}
 const opt=k=>{const el=$('#'+k);return el.type==='checkbox'?el.checked:el.value};
 $('#verLine').textContent=`v${VERSION}｜程式建置 ${BUILD}`;
 $('#buildLine').textContent='資料：即時連線查詢';
 const official=()=>!!opt('proxy').trim();
+let addrScope=LS.get('addrScope','same');
+const setScope=v=>{addrScope=v;LS.set('addrScope',v);$$('#addrScope button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
+$$('#addrScope button').forEach(b=>b.onclick=()=>{setScope(b.dataset.v);toast(b.dataset.v==='same'?'地址比對：只列同址（同樓層）公司':'地址比對：列出同棟（同門牌所有樓層）公司')});
+setScope(addrScope);
 function srcLine(){$('#srcLine').textContent=official()?'資料來源：經濟部商工登記 API（官方即時）＋ g0v 台灣公司資料':'資料來源：g0v 台灣公司資料（未設定商工 API 代理）';$('#dGcis').className=$('#dGcis2').className='dot'+(official()?(apiOK.gcis===false?' err':apiOK.gcis?' ok':' idle'):'')}
-const apiOK={gcis:null,g0v:null};
-function setOK(k,v){apiOK[k]=v;const c='dot'+(v?' ok':' err');if(k==='g0v'){$('#dG0v').className=$('#dG0v2').className=c}srcLine()}
+const apiOK={gcis:null,g0v:null,pcc:null,pd:null};
+function setOK(k,v){apiOK[k]=v;const c='dot'+(v?' ok':' err');if(k==='g0v'){$('#dG0v').className=$('#dG0v2').className=c}if(k==='pcc')$('#dPcc').className=c;if(k==='pd')$('#dPd').className=c;srcLine()}
 $('#proxy').addEventListener('input',srcLine);
+setTimeout(()=>{$('#autoPcc').addEventListener('change',()=>{if(opt('autoPcc'))queuePcc()});$('#showFormer').addEventListener('change',()=>toast(opt('showFormer')?'之後展開的公司會加入曾任董監事':'之後展開的公司不再加入曾任董監事'))},0);
 
 /* ---------- API ---------- */
 const GCIS={basic:'5F64D864-61CB-4D0D-8AD9-492047CC1EA6',dir:'4E5F7653-1B91-4DDC-99D5-468530FAE396',name:'6BBA2268-1367-4B42-9CCA-BC17499EBE8C'};
@@ -414,7 +848,7 @@ async function jget(url,kind){
       cache.set(url,d);setOK(kind,true);return d;
     }catch(e){
       setOK(kind,false);
-      throw new Error(e.name==='AbortError'?'連線逾時':(/fetch/i.test(e.message)?(kind==='gcis'?'代理無法連線':'無法連線到 g0v 公司資料'):e.message));
+      throw new Error(e.name==='AbortError'?'連線逾時':(/fetch/i.test(e.message)?({gcis:'代理無法連線',g0v:'無法連線到 g0v 公司資料',pcc:'無法連線到採購資料 API'}[kind]):e.message));
     }finally{clearTimeout(to)}
   }
   throw new Error('查詢過於頻繁，請稍後再試');
@@ -444,12 +878,27 @@ function fromG0v(ban,d){
     hq:clean(f['總機構統一編號']),dirs,mgrs,src:'g0v'};
 }
 function cacheHits(list){for(const d of list||[]){const ban=pad8(d['統一編號']||'');const o=fromG0v(ban,d);if(o&&!G0C.has(ban))G0C.set(ban,o)}}
+const HIST=new Map();
+const tsDate=t=>{const d=new Date(t*1000);return isNaN(d)?'':`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
+const corpOf=x=>{const r=x&&x['所代表法人'];if(Array.isArray(r))return{ban:r[0]&&String(r[0])!=='0'?pad8(r[0]):'',name:clean(r[1])};return{ban:'',name:r&&String(r)!=='0'?clean(r):''}};
+function formerFrom(d){
+  const logs=d&&d._change_logs&&d._change_logs['董監事名單'];if(!Array.isArray(logs))return[];
+  const vmap=new Map((d._version_map||[]).map(v=>[v.db_updated_at,v.date]));
+  const cur=new Set((d['董監事名單']||[]).map(x=>nameNorm(x['姓名'])));const info=new Map();
+  for(const l of logs){const olds=Array.isArray(l.old_value)?l.old_value:[],news=Array.isArray(l.new_value)?l.new_value:[];
+    const newN=new Set(news.map(x=>nameNorm(x['姓名'])));const dt=vmap.get(l.db_updated_at)||tsDate(l.db_updated_at);
+    for(const x of olds){const nm=nameNorm(x['姓名']);if(!nm)continue;const c=corpOf(x);
+      if(!info.has(nm))info.set(nm,{name:nm,title:clean(x['職稱']),corp:c.name,corpBan:c.ban,shares:x['持有股份數']??x['出資額']??'',left:'',seen:dt});
+      const y=info.get(nm);y.title=clean(x['職稱'])||y.title;if(!newN.has(nm))y.left=dt}}
+  return[...info.values()].filter(x=>!cur.has(x.name));
+}
 async function companyInfo(ban){
   let g=G0C.get(ban),gErr='';
-  if(!g){try{const j=await g0v('/show/'+ban);g=fromG0v(ban,j&&j.data);if(g)G0C.set(ban,g)}catch(e){gErr=e.message}}
+  if(!HIST.has(ban)){try{const j=await g0v('/show/'+ban+'?with_changelog=1');const d=j&&j.data;const g2=fromG0v(ban,d);if(g2){g=g2;G0C.set(ban,g2)}HIST.set(ban,formerFrom(d))}catch(e){gErr=e.message}}
   const o=g?{...g,dirs:g.dirs.slice()}:{ban,dirs:null,mgrs:[]};
   o.src=g?['g0v 台灣公司資料'+(g.updated?`（彙整日 ${g.updated}）`:'')]:[];o.dirSrc=g?'g0v 台灣公司資料':'';
   if(gErr)o.err=gErr;
+  o.former=HIST.get(ban)||[];
   if(official()){
     try{const r=(await gq(GCIS.basic,`Business_Accounting_NO eq ${ban}`,5))[0];
       if(r){Object.assign(o,{name:clean(r.Company_Name)||o.name,addr:clean(r.Company_Location)||o.addr,status:clean(r.Company_Status_Desc)||o.status,cap:r.Capital_Stock_Amount??o.cap,paid:r.Paid_In_Capital_Amount??o.paid,resp:clean(r.Responsible_Name)||o.resp,setup:rocDate(r.Company_Setup_Date)||o.setup,chg:rocDate(r.Change_Of_Approval_Data)||o.chg,org:clean(r.Register_Organization_Desc)||o.org});o.src.unshift('經濟部商工登記 API（即時）')}}
@@ -465,7 +914,7 @@ function infoRaw(o){
   const r={'統一編號':o.ban,'名稱':o.name,'登記狀態':o.status,'登記地址':o.addr,'代表人':o.resp,'資本總額':fmtNum(o.cap),'實收資本額':fmtNum(o.paid),'核准設立':o.setup,'最後核准變更':o.chg,'登記機關':o.org};
   if(o.taxAddr&&o.taxAddr!==o.addr)r['稅籍營業地址']=o.taxAddr;
   if(o.hq&&o.hq!==o.ban)r['總機構統編']=o.hq;
-  r['董監事人數']=o.dirs?o.dirs.length+' 人':'';r['公司資料來源']=o.src.join('、');r['董監事來源']=o.dirSrc;
+  r['董監事人數']=o.dirs?o.dirs.length+' 人':'';if(o.former&&o.former.length)r['曾任董監事']=o.former.length+' 人（g0v 異動紀錄）';r['公司資料來源']=o.src.join('、');r['董監事來源']=o.dirSrc;
   if(o.err)r['g0v 狀態']=o.err;if(o.gErr)r['官方 API 狀態']=o.gErr;
   for(const k in r)if(r[k]===''||r[k]==null)delete r[k];return r;
 }
@@ -520,35 +969,121 @@ async function addressCompanies(addr,limit){
 }
 
 /* ---------- 圖樣式（深色畫面／白底輸出） ---------- */
-const FONT='"Noto Sans TC","Microsoft JhengHei",sans-serif';
-const TH={
-  light:{bg:'#ffffff',node:'#ffffff',nodeBd:'#2563eb',txt:'#0f172a',pend:'#94a3c4',inBg:'#fef2f2',inTxt:'#9b1c1c',inBd:'#f19999',seed:'#1d4ed8',seedBd:'#1e3a8a',seedTxt:'#ffffff',seedGlow:'#60a5fa',inv:'#f5f3ff',invBd:'#7c3aed',invTxt:'#4c1d95',person:'#0d9488',personPend:'#8fd3cb',addr:'#ea580c',eTxt:'#475569',eBg:'#ffffff',role:'#14b8a6',corp:'#7c3aed',addrL:'#f97316',over:'#dc2626',lbl:'#0f172a',gOp:.07,sel:'#f59e0b'},
-  dark:{bg:'#0b1220',node:'#131c2e',nodeBd:'#5b8cff',txt:'#e6ebf2',pend:'#4b5870',inBg:'#2a1418',inTxt:'#fca5a5',inBd:'#7f1d1d',seed:'#2f6bff',seedBd:'#b4ccff',seedTxt:'#ffffff',seedGlow:'#2f6bff',inv:'#1f1838',invBd:'#a78bfa',invTxt:'#ddd6fe',person:'#14b8a6',personPend:'#2a5f55',addr:'#f97316',eTxt:'#aab6c6',eBg:'#0b1220',role:'#2dd4bf',corp:'#a78bfa',addrL:'#fb923c',over:'#f87171',lbl:'#e2e8f0',gOp:.12,sel:'#fbbf24'}
-};
+const FONT='"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif';
 const GP=['#2563eb','#db2777','#059669','#d97706','#7c3aed','#0891b2','#dc2626','#65a30d'];
-function style(t){const T=TH[t];return[
-  {selector:'node',style:{'font-family':FONT,'font-size':11,color:T.txt,label:'data(label)','text-wrap':'wrap','text-max-width':160,'min-zoomed-font-size':5}},
-  {selector:'node[kind="company"]',style:{shape:'round-rectangle','background-color':T.node,'border-width':1.6,'border-color':T.nodeBd,width:'label',height:'label',padding:'9px','text-valign':'center','text-halign':'center','font-weight':500,'line-height':1.4}},
-  {selector:'node[kind="company"][!done]',style:{'border-color':T.pend,'border-style':'dashed'}},
-  {selector:'node.inactive',style:{color:T.inTxt,'border-color':T.inBd,'background-color':T.inBg}},
-  {selector:'node.investor',style:{'background-color':T.inv,'border-color':T.invBd,color:T.invTxt}},
-  {selector:'node.unres',style:{'border-style':'dotted','border-color':T.invBd,'background-color':T.inv,color:T.invTxt}},
-  {selector:'node.seed',style:{'background-color':T.seed,color:T.seedTxt,'border-color':T.seedBd,'border-style':'solid','border-width':2,'font-weight':700,'underlay-color':T.seedGlow,'underlay-opacity':.28,'underlay-padding':7,'underlay-shape':'round-rectangle'}},
-  {selector:'node[kind="person"]',style:{shape:'ellipse',width:26,height:26,'background-color':T.person,'background-image':ICON.person,'background-width':'70%','background-height':'70%','border-width':0,'text-valign':'bottom','text-margin-y':5,'font-weight':500,color:T.lbl}},
-  {selector:'node[kind="person"][!done]',style:{'background-color':T.personPend}},
-  {selector:'node[kind="person"].seed',style:{'background-color':T.seed,color:T.lbl}},
-  {selector:'node[kind="addr"]',style:{shape:'round-diamond',width:26,height:26,'background-color':T.addr,'background-image':ICON.addr,'background-width':'58%','background-height':'58%','border-width':0,'text-valign':'bottom','text-margin-y':5,'font-size':10,color:T.lbl,'text-max-width':180}},
-  {selector:'node.over',style:{'border-width':2.5,'border-color':T.over,'border-style':'double'}},
-  {selector:'node[kind="group"]',style:{shape:'round-rectangle','background-color':'data(c)','background-opacity':T.gOp,'border-width':1.4,'border-style':'dashed','border-color':'data(c)',label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-6,'font-size':12,'font-weight':700,color:'data(c)',padding:'20px','text-max-width':420}},
-  {selector:'edge',style:{'curve-style':'bezier',width:1.3,'line-color':T.role,'line-opacity':.85,'font-family':FONT,'font-size':9,label:'data(label)',color:T.eTxt,'text-background-color':T.eBg,'text-background-opacity':.9,'text-background-padding':'2px','text-rotation':'autorotate','text-max-width':170,'text-wrap':'ellipsis','min-zoomed-font-size':6}},
-  {selector:'edge[kind="corp"]',style:{'line-color':T.corp,width:2.4,'target-arrow-shape':'triangle','target-arrow-color':T.corp,'arrow-scale':.9}},
-  {selector:'edge[kind="addr"]',style:{'line-color':T.addrL,'line-style':'dashed','line-dash-pattern':[5,4]}},
+const SF='"Microsoft JhengHei","微軟正黑體","PingFang TC","Heiti TC","Noto Sans TC",sans-serif';
+const MC=document.createElement('canvas').getContext('2d');
+const tw=(t,f)=>{MC.font=f;return MC.measureText(t).width};
+const trunc=(t,f,max)=>{t=String(t);if(tw(t,f)<=max)return t;while(t.length>1&&tw(t+'…',f)>max)t=t.slice(0,-1);return t+'…'};
+const X=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const svgUri=x=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x);
+const P_BLD='<path d="M6 21V4.5A1.5 1.5 0 017.5 3h9A1.5 1.5 0 0118 4.5V21M3.5 21h17M9.5 7h1.5M13 7h1.5M9.5 10.5h1.5M13 10.5h1.5M9.5 14h1.5M13 14h1.5M11 21v-3.5h2V21"/>';
+function cardSvg(n){
+  const seed=n.hasClass('seed'),dead=n.hasClass('inactive'),inv=n.hasClass('investor')||n.hasClass('unres'),pend=!n.data('done');
+  const name=n.data('name')||'（名稱未查得）',ban=n.data('ban'),st=n.data('status')||'';
+  const f1=`600 14px ${SF}`,f2=`400 11.5px ${SF}`;
+  const nm=trunc(name,f1,240),s1=ban?`統編 ${ban}`:'統編未查得',s2=st?`  ·  ${st}`:'';
+  const tx=Math.max(tw(nm,f1),tw(s1+s2,f2))*1.07;
+  const pc=n.data('pcc'),pdd=n.data('pd'),pills=[];
+  if(pc&&pc.n)pills.push({t:pc.won?`得標 ${pc.won}`:`投標 ${pc.n}`,f:'#fef3c7',s:'#f59e0b',c:'#92400e'});else if(pc&&pc.st==='loading')pills.push({t:'採購…',f:'#f1f5f9',s:'#cbd5e1',c:'#64748b'});
+  if(pdd&&pdd.total)pills.push({t:`獻金 ${wan(pdd.total)}`,f:'#ffe4e6',s:'#f43f5e',c:'#9f1239'});
+  pills.forEach(q=>q.w=Math.ceil(tw(q.t,`700 11px ${SF}`)*1.08)+16);const pw=pills.reduce((a,q)=>a+q.w+6,0);
+  const W=Math.ceil(tx+72+(pw?pw+6:0)),H=56,P=7;
+  const A=seed?'#ffffff':dead?'#dc2626':inv?'#7c3aed':'#2563eb';
+  const tint=seed?'#ffffff2e':dead?'#fde8e8':inv?'#efe8ff':'#e8efff';
+  const bg=seed?'url(#gs)':dead?'#fffafa':inv?'#fcfaff':'#ffffff';
+  const bd=seed?'#1e3a8a':dead?'#f5b5b5':inv?'#d8c8fb':pend?'#b8c4d9':'#c9d6ee';
+  const ink=seed?'#ffffff':dead?'#7f1d1d':'#0f172a',mute=seed?'#c7d7ff':'#64748b';
+  const stc=seed?'#e0e9ff':dead?'#dc2626':/核准設立|營業中/.test(st)?'#15803d':mute;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+P*2}" height="${H+P*2}" viewBox="0 0 ${W+P*2} ${H+P*2}">
+<defs><filter id="sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="${seed?.3:.13}"/></filter>
+<linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+<clipPath id="cp"><rect x="${P}" y="${P}" width="${W}" height="${H}" rx="10"/></clipPath></defs>
+<rect x="${P}" y="${P}" width="${W}" height="${H}" rx="10" fill="${bg}" filter="url(#sh)"/>
+<rect x="${P}" y="${P}" width="4" height="${H}" fill="${A}" clip-path="url(#cp)"/>
+<rect x="${P+.6}" y="${P+.6}" width="${W-1.2}" height="${H-1.2}" rx="9.5" fill="none" stroke="${bd}" stroke-width="1.2"${pend&&!seed?' stroke-dasharray="4 3"':''}/>
+<rect x="${P+14}" y="${P+12}" width="32" height="32" rx="8" fill="${tint}"/>
+<g transform="translate(${P+18},${P+16}) scale(1)" fill="none" stroke="${A}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P_BLD}</g>
+<text x="${P+56}" y="${P+24}" font-family='${SF}' font-size="14" font-weight="600" fill="${ink}">${X(nm)}</text>
+<text x="${P+56}" y="${P+42}" font-family='${SF}' font-size="11.5" fill="${mute}">${X(s1)}<tspan fill="${stc}" font-weight="${st?600:400}">${X(s2)}</tspan></text>
+${(()=>{let x=P+W-6;return pills.slice().reverse().map(q=>{x-=q.w+6;return`<rect x="${x}" y="${P+(H-22)/2}" width="${q.w}" height="22" rx="11" fill="${q.f}" stroke="${q.s}" stroke-width="1"/><text x="${x+q.w/2}" y="${P+H/2+4}" text-anchor="middle" font-family='${SF}' font-size="11" font-weight="700" fill="${q.c}">${X(q.t)}</text>`}).join('')})()}
+</svg>`;
+  return{img:svgUri(svg),w:W+P*2,h:H+P*2};
+}
+function personSvg(n){
+  const seed=n.hasClass('seed'),pend=!n.data('done'),nm=n.data('name')||'',fm=n.hasClass('former');
+  const ini=/^[A-Za-z]/.test(nm)?nm.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase():nm.slice(0,1);
+  const c1=seed?'#1e40af':fm?'#94a3b8':pend?'#7dd3c7':'#0f766e',c2=seed?'#3b82f6':fm?'#cbd5e1':pend?'#a7e5dc':'#14b8a6',S=44;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0f172a" flood-opacity=".22"/></filter></defs>
+<circle cx="22" cy="21" r="16" fill="url(#g)" stroke="#fff" stroke-width="2.5" filter="url(#sh)"/>${fm?'<circle cx="22" cy="21" r="19" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2.5"/>':''}
+<text x="22" y="25.5" text-anchor="middle" font-family='${SF}' font-size="${ini.length>1?11:13.5}" font-weight="700" fill="#fff">${X(ini)}</text>${n.data('pd')&&n.data('pd').total?`<circle cx="35" cy="8" r="7.5" fill="#e11d48" stroke="#fff" stroke-width="1.6"/><text x="35" y="11.2" text-anchor="middle" font-family='${SF}' font-size="8.5" font-weight="700" fill="#fff">獻</text>`:''}</svg>`;
+  return{img:svgUri(svg),w:S,h:S};
+}
+function addrSvg(n){
+  const seed=n.hasClass('seed');const c=seed?'#1d4ed8':'#ea580c',c2=seed?'#3b82f6':'#fb923c';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="42" viewBox="0 0 36 42">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+<filter id="sh" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0f172a" flood-opacity=".25"/></filter></defs>
+<path d="M18 39s-12-10.4-12-20a12 12 0 0124 0c0 9.6-12 20-12 20z" fill="url(#g)" stroke="#fff" stroke-width="2.2" filter="url(#sh)"/>
+<rect x="12.5" y="12" width="11" height="12" rx="1.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M15.5 16h1.5M19 16h1.5M15.5 19.5h1.5M19 19.5h1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  return{img:svgUri(svg),w:36,h:42};
+}
+function stackSvg(n){
+  const c=n.data('count')||0,k=n.data('kinds')||{},lab=n.data('label')||'';
+  const f1=`700 14px ${SF}`,f2=`400 11px ${SF}`,t1=`${c} 個節點`,t2=[k.company?`公司 ${k.company}`:'',k.person?`人物 ${k.person}`:'',k.addr?`門牌 ${k.addr}`:'',k.stack?`堆疊 ${k.stack}`:''].filter(Boolean).join('・'),t3=trunc(lab,f2,220);
+  const W=Math.ceil(Math.max(tw(t1,f1),tw(t2,f2),tw(t3,f2))*1.07)+70,H=62,P=12;
+  const card=(dx,dy,fill,op)=>`<rect x="${P+dx}" y="${P+dy}" width="${W}" height="${H}" rx="10" fill="${fill}" stroke="#94a3b8" stroke-width="1.1" opacity="${op}"/>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W+P*2+8}" height="${H+P*2}" viewBox="0 0 ${W+P*2+8} ${H+P*2}">
+<defs><filter id="sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#0f172a" flood-opacity=".16"/></filter></defs>
+${card(8,-8,'#e2e8f0',1)}${card(4,-4,'#f1f5f9',1)}<g filter="url(#sh)">${card(0,0,'#ffffff',1)}</g>
+<rect x="${P+12}" y="${P+15}" width="32" height="32" rx="8" fill="#eef2f7"/>
+<g transform="translate(${P+16},${P+19})" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="14" height="12" rx="2"/><path d="M5 5h13a1 1 0 011 1v11"/></g>
+<text x="${P+54}" y="${P+22}" font-family='${SF}' font-size="14" font-weight="700" fill="#0f172a">${X(t1)}</text>
+<text x="${P+54}" y="${P+38}" font-family='${SF}' font-size="11" fill="#475569">${X(t2)}</text>
+<text x="${P+54}" y="${P+53}" font-family='${SF}' font-size="11" fill="#94a3b8">${X(t3)}</text></svg>`;
+  return{img:svgUri(svg),w:W+P*2+8,h:H+P*2};
+}
+function polSvg(n){
+  const nm=n.data('name')||'',party=/黨$/.test(nm),ini=party?'黨':(/^[A-Za-z]/.test(nm)?nm[0].toUpperCase():nm.replace(/^[A-Za-z‧．\s]+/,'').slice(0,1)||nm.slice(0,1)),S=44;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${party?'#7e22ce':'#be123c'}"/><stop offset="1" stop-color="${party?'#a855f7':'#f43f5e'}"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0f172a" flood-opacity=".25"/></filter></defs>
+<rect x="6" y="5" width="32" height="32" rx="9" fill="url(#g)" stroke="#fff" stroke-width="2.4" filter="url(#sh)"/>
+<text x="22" y="26" text-anchor="middle" font-family='${SF}' font-size="14" font-weight="700" fill="#fff">${X(ini)}</text></svg>`;
+  return{img:svgUri(svg),w:S,h:S};
+}
+function paint(n){
+  const k=n.data('kind');if(k==='group')return;
+  const sig=[k,n.data('name'),n.data('ban'),n.data('status'),!!n.data('done'),n.hasClass('seed'),n.hasClass('inactive'),n.hasClass('investor'),n.hasClass('unres'),n.hasClass('former'),JSON.stringify(n.data('pcc')||''),JSON.stringify(n.data('pd')||''),n.data('count')].join('|');
+  if(n.data('sig')===sig)return;
+  const r=k==='company'?cardSvg(n):k==='person'?personSvg(n):k==='stack'?stackSvg(n):k==='pol'?polSvg(n):addrSvg(n);
+  n.data({sig,img:r.img,w:r.w,h:r.h});
+}
+const paintAll=()=>cy.batch(()=>cy.nodes().forEach(paint));
+const STYLE=[
+  {selector:'node',style:{'font-family':FONT,label:'','background-opacity':0,'border-width':0,'background-image':'data(img)','background-fit':'contain','background-clip':'none','background-image-containment':'over',width:'data(w)',height:'data(h)',shape:'round-rectangle','overlay-opacity':0,'min-zoomed-font-size':5}},
+  {selector:'node[kind="person"],node[kind="addr"],node[kind="pol"]',style:{label:'data(label)','font-size':12.5,'font-weight':600,color:'#0f172a','text-valign':'bottom','text-margin-y':3,'text-background-color':'#ffffff','text-background-opacity':.92,'text-background-shape':'roundrectangle','text-background-padding':'2px','text-max-width':150,'text-wrap':'ellipsis'}},
+  {selector:'node[kind="person"]',style:{shape:'ellipse'}},
+  {selector:'node[kind="addr"]',style:{'font-size':10.5,color:'#9a3412','text-max-width':190,shape:'round-diamond'}},
+  {selector:'node.seed[kind="company"]',style:{'underlay-color':'#60a5fa','underlay-opacity':.28,'underlay-padding':3,'underlay-shape':'round-rectangle'}},
+  {selector:'node.over',style:{'underlay-color':'#dc2626','underlay-opacity':.22,'underlay-padding':3}},
+  {selector:'node[kind="group"]',style:{shape:'round-rectangle','background-image':'none','background-color':'data(c)','background-opacity':.055,'border-width':1.5,'border-color':'data(c)','border-opacity':.6,label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':12,'font-size':13,'font-weight':700,color:'#ffffff','text-background-color':'data(c)','text-background-opacity':1,'text-background-shape':'roundrectangle','text-background-padding':'5px','text-max-width':460,padding:'30px',width:'auto',height:'auto'}},
+  {selector:'edge',style:{'curve-style':'bezier',width:1.5,'line-color':'#2bb3a3','line-opacity':.85,'font-family':FONT,'font-size':10.5,'font-weight':500,label:'data(label)',color:'#475569','text-background-color':'#ffffff','text-background-opacity':1,'text-background-shape':'roundrectangle','text-background-padding':'3px','text-border-width':1,'text-border-color':'#e2e8f0','text-border-opacity':1,'text-rotation':'autorotate','text-max-width':170,'text-wrap':'ellipsis','min-zoomed-font-size':7,'source-distance-from-node':2,'target-distance-from-node':2}},
+  {selector:'edge[kind="corp"]',style:{'line-color':'#8b5cf6',width:2.3,'target-arrow-shape':'triangle-backcurve','target-arrow-color':'#8b5cf6','arrow-scale':1.1,color:'#6d28d9','text-border-color':'#ddd6fe'}},
+  {selector:'edge[kind="addr"]',style:{'line-color':'#fb923c','line-style':'dashed','line-dash-pattern':[6,4],width:1.4,color:'#c2410c','text-border-color':'#fed7aa'}},
+  {selector:'edge[?former]',style:{'line-style':'dashed','line-dash-pattern':[3,3],'line-color':'#94a3b8','target-arrow-color':'#94a3b8',color:'#64748b','text-border-color':'#e2e8f0',width:1.3}},
+  {selector:'edge[kind="stack"]',style:{'line-color':'#94a3b8',width:2.2,'line-style':'solid',color:'#475569','text-border-color':'#cbd5e1'}},
+  {selector:'node[kind="pol"]',style:{color:'#9f1239'}},
+  {selector:'edge[kind="don"]',style:{'line-color':'#f43f5e',width:'data(w)','target-arrow-shape':'triangle','target-arrow-color':'#f43f5e','arrow-scale':.9,color:'#9f1239','text-border-color':'#fecdd3','line-opacity':.8}},
   {selector:'edge.nolbl',style:{label:''}},
-  {selector:'node:selected',style:{'overlay-color':T.sel,'overlay-opacity':.22,'overlay-padding':6}},
-  {selector:'edge:selected',style:{'line-color':T.sel,'target-arrow-color':T.sel,width:3}},
+  {selector:'node:selected',style:{'underlay-color':'#f59e0b','underlay-opacity':.45,'underlay-padding':4}},
+  {selector:'edge:selected',style:{'line-color':'#f59e0b','target-arrow-color':'#f59e0b',width:3}},
+  {selector:'.dim',style:{opacity:.22}},
   {selector:'.faded',style:{opacity:.12}}
-]}
-const cy=cytoscape({container:$('#cy'),wheelSensitivity:.25,minZoom:.05,maxZoom:4,boxSelectionEnabled:true,style:style('light')});
+];
+const cy=cytoscape({container:$('#cy'),wheelSensitivity:.25,minZoom:.05,maxZoom:4,boxSelectionEnabled:true,style:STYLE,pixelRatio:'auto'});
 window.cy=cy;
 
 /* ---------- 圖元件 ---------- */
@@ -566,13 +1101,14 @@ function upsert(id,data,cls,near){
   else for(const k in data){if(data[k]===undefined)continue;if(k==='done'&&n.data('done'))continue;if(k==='raw'&&n.data('done'))continue;if((k==='name'||k==='label')&&!data.name&&n.data('name'))continue;n.data(k,data[k])}
   if(cls)n.addClass(cls);
   if(data.kind==='company'&&isDead(data.status))n.addClass('inactive');
+  paint(n);
   return{n,isNew};
 }
-function addEdge(s,t,kind,label,raw){
-  const id=`${kind}|${s}|${t}`;const e=cy.getElementById(id);
+function addEdge(s,t,kind,label,raw,former){
+  const id=`${kind}${former?'f':''}|${s}|${t}`;const e=cy.getElementById(id);
   if(e.nonempty()&&kind==='addr'){e.data({label,raws:[raw]});return e}
   if(e.nonempty()){const L=e.data('label')||'';if(label&&!L.split('、').includes(label))e.data('label',L?L+'、'+label:label);const R=e.data('raws')||[];if(!R.some(r=>JSON.stringify(r)===JSON.stringify(raw)))R.push(raw);e.data('raws',R);return e}
-  return cy.add({group:'edges',data:{id,source:s,target:t,kind,label,raws:[raw]}});
+  return cy.add({group:'edges',data:{id,source:s,target:t,kind,label,raws:[raw],former:!!former}});
 }
 function companyStub(ban,name,status,near,extra={}){
   const g=G0C.get(ban);
@@ -605,7 +1141,15 @@ async function expandCompany(n){
       addEdge('P:'+d.name,n.id(),'role',title+(corpName?`（代表${shortCorp(corpName)}）`:''),{'姓名':d.name,'公司':o.name,'統編':ban,'職稱':title,'所代表法人':corpName||'—','持有股份':sh,'到職日期':d.since||'','來源':d.src});
     }
   }
-  n.data({done:true,dirN:o.dirs.length});
+  if(opt('showFormer'))for(const f of o.former||[]){
+    const lab=`曾任${f.title||'董監事'}`+(f.left?`（至 ${f.left}）`:'');
+    const raw={'姓名':f.name,'公司':o.name,'統編':ban,'曾任職稱':f.title,'所代表法人':f.corp||'—','持有股份（卸任前）':fmtNum(f.shares),'卸任時間':f.left||'不詳','說明':'依 g0v 異動紀錄推算；紀錄起始前的卸任者不會出現','來源':'g0v 台灣公司資料（異動紀錄）'};
+    if(isOrg(f.name)){const cb=await corpBan(f.name,f.corpBan),id=cb?'C:'+cb:'N:'+f.name;
+      const r=cb?companyStub(cb,f.name,'',n):upsert(id,{kind:'company',ban:'',name:f.name,label:clabel(f.name,''),raw:{'名稱':f.name,'說明':'未查得統編'}},'unres',n);if(r.isNew)added.push(r.n);
+      addEdge(id,n.id(),'corp',lab,raw,true)}
+    else{const {n:pn,isNew}=upsert('P:'+f.name,{kind:'person',name:f.name,label:f.name},null,n);if(isNew)added.push(pn);addEdge('P:'+f.name,n.id(),'role',lab,raw,true)}
+  }
+  n.data({done:true,dirN:o.dirs.length,formerN:(o.former||[]).length});
   return added;
 }
 async function expandPerson(n,all=false){
@@ -621,16 +1165,17 @@ async function expandPerson(n,all=false){
   }
   return added;
 }
-async function expandAddressOf(addr,ownerNode,all=false,near){
-  const cap=all?300:CAP();
+async function expandAddressOf(addr,ownerNode,all=false,near,scopeOverride){
+  const cap=all?300:CAP(),scope=scopeOverride||addrScope,hasFloor=floorOf(addr)!=='本門牌';
   const {rows,found,truncated}=await addressCompanies(addr,Math.max(cap,30));
   const bk=bldKey(addr),aid='A:'+bk;const same=rows.filter(r=>r.same).length;
+  const pick=scope==='same'&&hasFloor?rows.filter(r=>r.same):rows;
   const {n:an}=upsert(aid,{kind:'addr',label:bk.replace(/^(台北市|新北市|桃園市|台中市|台南市|高雄市)/,''),addr:bk,query:addr,total:rows.length,
-    raw:{'門牌':bk,'同址家數（含樓層）':same,'同門牌家數':rows.length+(truncated?'（檢索結果未全部讀取）':''),'檢索命中':found+' 筆','比對方式':'以「號」為止視為同門牌；含樓層完全相同視為同址','來源':'g0v 台灣公司資料（地址檢索）'}},null,near||ownerNode);
-  an.toggleClass('over',rows.length>cap||truncated);
+    scope:scope==='same'&&hasFloor?'same':'bld',bldOnly:rows.length-same,raw:{'門牌':bk,'比對範圍':scope==='same'&&hasFloor?'同址（同樓層）':'同棟（同門牌所有樓層）','同址家數（含樓層）':same,'同門牌家數':rows.length+(truncated?'（檢索結果未全部讀取）':''),'檢索命中':found+' 筆','比對方式':'以「號」為止視為同門牌；含樓層完全相同視為同址','來源':'g0v 台灣公司資料（地址檢索）'}},null,near||ownerNode);
+  an.toggleClass('over',pick.length>cap||truncated);
   if(ownerNode)addEdge(ownerNode.id(),aid,'addr',floorOf(addr),{'公司':ownerNode.data('name'),'統編':ownerNode.data('ban'),'登記地址':addr,'比對':'本公司登記地址'});
   const added=[];
-  for(const r of rows.filter(r=>!ownerNode||r.ban!==ownerNode.data('ban')).slice(0,cap)){
+  for(const r of pick.filter(r=>!ownerNode||r.ban!==ownerNode.data('ban')).slice(0,cap)){
     const {n:cn,isNew}=companyStub(r.ban,r.name,r.status,an,{addr:r.addr});if(isNew)added.push(cn);
     if(!cn.data('addr')){cn.data({addr:r.addr,fk:normAddr(r.addr)})}
     addEdge('C:'+r.ban,aid,'addr',floorOf(r.addr),{'公司':r.name,'統編':r.ban,'登記地址':r.addr,'比對':r.same?'與查詢地址同址（含樓層）':'同門牌、樓層不同','來源':'g0v 台灣公司資料（地址檢索）'});
@@ -662,13 +1207,14 @@ async function autoExpand(seeds){
       frontier=next;
     }
   }catch(e){warn('展開中斷：'+e.message)}
-  $('#lastQ').textContent=nowStr();regroup();runLayout();busy(false);refresh();
+  $('#lastQ').textContent=nowStr();regroup();runLayout();busy(false);relayoutPending=true;refresh();
 }
 async function expandOne(n,what,all){
   if(busyFlag)return;snapshot();busy(true,'展開：'+(n.data('name')||n.data('label')));
   try{
     const k=n.data('kind');
     if(what==='dir')await expandCompany(n);
+    else if(what==='addrBld'){const own=n.connectedEdges().connectedNodes('[kind="company"][?addrDone]').first();await expandAddressOf(own.nonempty()?own.data('addr'):(n.data('query')||n.data('addr')),own.nonempty()?own:null,false,n,'bld')}
     else if(what==='addr'){if(k==='addr')await expandAddressOf(n.data('query')||n.data('addr'),null,all,n);else await expandAddress(n,all)}
     else if(what==='person'||k==='person')await expandPerson(n,all);
     else if(k==='company'){await expandCompany(n);if(!n.data('addrDone'))await expandAddress(n)}
@@ -685,8 +1231,8 @@ function regroup(){
   const comps=cy.nodes('[kind="company"]'),P=new Map();comps.forEach(n=>P.set(n.id(),n.id()));
   const f=x=>{while(P.get(x)!==x){P.set(x,P.get(P.get(x)));x=P.get(x)}return x};
   const pairs=[];const link=(a,b,r)=>{if(P.has(a)&&P.has(b)&&a!==b){pairs.push([a,b,r]);const ra=f(a),rb=f(b);if(ra!==rb)P.set(ra,rb)}};
-  if(opt('gDir'))cy.nodes('[kind="person"]').forEach(p=>{const cs=p.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]');for(let i=1;i<cs.length;i++)link(cs[0].id(),cs[i].id(),'共同董監事')});
-  if(opt('gCorp'))cy.edges('[kind="corp"]').forEach(e=>link(e.source().id(),e.target().id(),'法人董監事'));
+  if(opt('gDir'))cy.nodes('[kind="person"]').forEach(p=>{const cs=p.connectedEdges('[kind="role"]').filter(e=>!e.data('former')||opt('gFormer')).connectedNodes('[kind="company"]');for(let i=1;i<cs.length;i++)link(cs[0].id(),cs[i].id(),'共同董監事')});
+  if(opt('gCorp'))cy.edges('[kind="corp"]').filter(e=>!e.data('former')||opt('gFormer')).forEach(e=>link(e.source().id(),e.target().id(),'法人董監事'));
   if(opt('gAddr')||opt('gBld'))cy.nodes('[kind="addr"]').forEach(a=>{
     if((a.data('total')||0)>+opt('addrMax'))return;
     const cs=a.connectedEdges('[kind="addr"]').connectedNodes('[kind="company"]');const b=new Map();
@@ -703,23 +1249,38 @@ function regroup(){
       ids.forEach(id=>{cy.getElementById(id).move({parent:gid});gOf.set(id,gid)});
       groups.push({k,ids,reasons,c});
     }
-    cy.nodes('[kind="person"],[kind="addr"]').forEach(x=>{const cs=x.connectedEdges().connectedNodes('[kind="company"]');if(!cs.length)return;const g=gOf.get(cs[0].id());if(g&&cs.every(c=>gOf.get(c.id())===g))x.move({parent:g})});
+    cy.nodes('[kind="person"],[kind="addr"],[kind="stack"]').forEach(x=>{const cs=x.connectedEdges().connectedNodes('[kind="company"]');if(!cs.length)return;const g=gOf.get(cs[0].id());if(g&&cs.every(c=>gOf.get(c.id())===g))x.move({parent:g})});
   });
   refresh();
 }
-['gOn','gDir','gCorp','gAddr','gBld','addrMax'].forEach(id=>$('#'+id).addEventListener('change',()=>{snapshot();regroup();runLayout(undefined,false)}));
+['gOn','gDir','gCorp','gAddr','gBld','addrMax','gFormer'].forEach(id=>$('#'+id).addEventListener('change',()=>{snapshot();regroup();runLayout(undefined,false)}));
 
 /* ---------- 排版、檢視 ---------- */
 function overlaps(){const ns=cy.nodes().not('[kind="group"]').map(n=>n.boundingBox({includeLabels:true}));let o=0;
   for(let i=0;i<ns.length;i++)for(let j=i+1;j<ns.length;j++){const a=ns[i],b=ns[j];if(a.x1<b.x2&&b.x1<a.x2&&a.y1<b.y2&&b.y1<a.y2)o++}return o}
+function deOverlap(gap){
+  const ns=cy.nodes().not('[kind="group"]').filter(n=>!n.locked()).toArray();
+  for(let it=0;it<60;it++){let moved=false;
+    const bb=ns.map(n=>n.boundingBox({includeLabels:true,includeOverlays:false}));
+    for(let a=0;a<ns.length;a++)for(let b=a+1;b<ns.length;b++){
+      const A=bb[a],B=bb[b];const ox=Math.min(A.x2,B.x2)-Math.max(A.x1,B.x1)+gap,oy=Math.min(A.y2,B.y2)-Math.max(A.y1,B.y1)+gap;
+      if(ox>0&&oy>0){moved=true;const pa=ns[a].position(),pb=ns[b].position();
+        if(ox<oy){const d=(pa.x<=pb.x?-1:1)*ox/2;ns[a].position({x:pa.x+d,y:pa.y});ns[b].position({x:pb.x-d,y:pb.y});A.x1+=d;A.x2+=d;B.x1-=d;B.x2-=d}
+        else{const d=(pa.y<=pb.y?-1:1)*oy/2;ns[a].position({x:pa.x,y:pa.y+d});ns[b].position({x:pb.x,y:pb.y-d});A.y1+=d;A.y2+=d;B.y1-=d;B.y2-=d}}}
+    if(!moved)break}
+}
+function smartFit(){
+  cy.fit(undefined,50);
+  const minZ=.85;if(cy.zoom()<minZ){const c=cy.$('node:selected').not('[kind="group"]').first();const t=c.nonempty()?c:cy.nodes('.seed').first();cy.zoom(minZ);if(t.nonempty())cy.center(t);else cy.center()}
+}
 function runLayout(name=opt('layout'),fit=true){
   if(!cy.nodes().length)return;
-  const roots=cy.nodes('.seed');
-  const L={cose:{name:'cose',animate:false,randomize:false,nodeRepulsion:()=>7000,idealEdgeLength:e=>e.data('kind')==='addr'?60:80,edgeElasticity:()=>120,nestingFactor:.9,gravity:1.2,numIter:2500,nodeOverlap:18,componentSpacing:60,nodeDimensionsIncludeLabels:true},
-    concentric:{name:'concentric',concentric:n=>n.hasClass('seed')?999:n.degree(),levelWidth:()=>2,minNodeSpacing:30,nodeDimensionsIncludeLabels:true},
-    breadthfirst:{name:'breadthfirst',directed:false,roots:roots.length?roots:undefined,spacingFactor:1.15,nodeDimensionsIncludeLabels:true},
-    grid:{name:'grid',avoidOverlap:true,condense:true,nodeDimensionsIncludeLabels:true}};
-  if(name!=='cose'){cy.layout({...L[name],fit,padding:50}).run();return}
+  const k=+opt('spacing')||1.5,roots=cy.nodes('.seed');
+  const L={cose:{name:'cose',animate:false,randomize:false,nodeRepulsion:()=>9000*k*k,idealEdgeLength:e=>(e.data('kind')==='addr'?70:95)*k,edgeElasticity:()=>110,nestingFactor:.9,gravity:1.1/k,numIter:2500,nodeOverlap:20*k,componentSpacing:80*k,nodeDimensionsIncludeLabels:true,padding:40},
+    concentric:{name:'concentric',concentric:n=>n.hasClass('seed')?999:n.degree(),levelWidth:()=>2,minNodeSpacing:28*k,spacingFactor:.9+k*.2,nodeDimensionsIncludeLabels:true},
+    breadthfirst:{name:'breadthfirst',directed:false,roots:roots.length?roots:undefined,spacingFactor:.9+k*.35,nodeDimensionsIncludeLabels:true},
+    grid:{name:'grid',avoidOverlap:true,avoidOverlapPadding:14*k,condense:false,nodeDimensionsIncludeLabels:true}};
+  if(name!=='cose'){cy.layout({...L[name],fit:false}).run();deOverlap(14*k);if(fit)smartFit();return}
   const nodes=cy.nodes().not('[kind="group"]'),tries=nodes.length<120?6:nodes.length<300?3:1;let best=null;
   for(let t=0;t<tries;t++){
     cy.layout({...L.cose,randomize:t>0,fit:false}).run();
@@ -728,11 +1289,18 @@ function runLayout(name=opt('layout'),fit=true){
     if(!best||score<best.score)best={score,pos:nodes.map(n=>[n,{...n.position()}])};
   }
   cy.batch(()=>best.pos.forEach(([n,p])=>n.position(p)));
-  if(fit)cy.fit(undefined,50);
+  deOverlap(16*k);
+  if(fit)smartFit();
 }
+$('#bSpread').onclick=()=>{if(!cy.nodes().length)return toast('圖上還沒有節點');snapshot();
+  const sel=$('#spacing'),i=sel.selectedIndex;
+  if(i<sel.options.length-1){sel.selectedIndex=i+1;LS.set('spacing',sel.value);runLayout();toast(`已拉開，間距：${sel.options[sel.selectedIndex].text}`)}
+  else{const ns=cy.nodes().not('[kind="group"]'),c=ns.boundingBox(),cx=(c.x1+c.x2)/2,cy0=(c.y1+c.y2)/2;
+    cy.batch(()=>ns.forEach(n=>{if(n.locked())return;const p=n.position();n.position({x:cx+(p.x-cx)*1.35,y:cy0+(p.y-cy0)*1.35})}));deOverlap(30);smartFit();toast('已再拉開 1.35 倍')}};
+$('#spacing').addEventListener('change',()=>{snapshot();runLayout()});
 $('#bLayout').onclick=()=>{snapshot();runLayout()};
 $('#layout').addEventListener('change',()=>{snapshot();runLayout()});
-$('#bFit').onclick=()=>cy.fit(undefined,50);
+$('#bFit').onclick=()=>cy.fit(undefined,40);
 const zc=()=>({x:cy.width()/2,y:cy.height()/2});
 $('#bIn').onclick=()=>cy.zoom({level:cy.zoom()*1.25,renderedPosition:zc()});
 $('#bOut').onclick=()=>cy.zoom({level:cy.zoom()/1.25,renderedPosition:zc()});
@@ -764,20 +1332,26 @@ const tip=$('#tip');
 function rawOf(el){if(el.isEdge()){const R=el.data('raws')||[];if(R.length<2)return R[0]||{};const o={};R.forEach((r,i)=>Object.entries(r).forEach(([k,v])=>o[`${k}${i?'（'+(i+1)+'）':''}`]=v));return o}return el.data('raw')||{}}
 const kv=o=>Object.entries(o).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
 const elName=el=>el.isNode()?(el.data('name')||el.data('label')):el.data('label');
-cy.on('mouseover','node,edge',e=>{const el=e.target;if(el.data('kind')==='group')return;tip.innerHTML=`<div class="t">${esc(elName(el))}</div><table>${kv(rawOf(el))||'<tr><td>尚未查詢明細</td></tr>'}</table>`;tip.style.display='block'});
+cy.on('mouseover','node,edge',e=>{const el=e.target;if(el.data('kind')==='group')return;tip.innerHTML=`<div class="t">${esc(elName(el))}</div><table>${kv(rawOf(el))||'<tr><td>尚未查詢明細</td></tr>'}</table>`+(el.isNode()&&el.data('kind')==='company'&&el.data('ban')?pccTip(el):'')+(el.isNode()?pdTip(el):'')+`<div style="margin-top:6px;color:#94a3b8;font-size:11px">點一下在右側明細開啟資料來源連結</div>`;tip.style.display='block'});
 cy.on('mousemove',e=>{if(tip.style.display!=='block')return;const o=e.originalEvent;if(!o)return;let x=o.clientX+16,y=o.clientY+16;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x=o.clientX-w-16;if(y+h>innerHeight-8)y=innerHeight-h-8;tip.style.left=x+'px';tip.style.top=y+'px'});
-cy.on('mouseout','node,edge',()=>tip.style.display='none');
-cy.on('dbltap','node',e=>{const n=e.target;if(n.data('kind')==='group')return;expandOne(n,n.data('kind')==='addr'?'addr':undefined)});
-cy.on('tap','node,edge',e=>{hideCtx();showDetail(e.target)});
+cy.on('mouseout','node,edge',()=>{tip.style.display='none';cy.elements().removeClass('dim')});
+cy.on('mouseover','node',e=>{const n=e.target;if(n.data('kind')==='group'||cy.nodes().length<7||cy.$('.faded').length)return;const keep=n.closedNeighborhood().union(n.closedNeighborhood().ancestors()).union(n.ancestors());cy.elements().not(keep).addClass('dim')});
+cy.on('dbltap','node',e=>{const n=e.target;if(n.data('kind')==='stack'||n.data('kind')==='pol')return;if(n.data('kind')==='group'){const g=groups.find(x=>'G:'+x.k===n.id());const st=stackNodes(n.children(),`集團 ${g?g.k:''}（${n.children('[kind="company"]').length} 家公司）`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}expandOne(n,n.data('kind')==='addr'?'addr':undefined)});
+cy.on('tap','node,edge',e=>{hideCtx();const t=e.target;if(t.isNode()&&t.data('kind')==='stack'){unstack(t);regroup();runLayout(undefined,false);refresh();smartFit();toast('已展開堆疊');return}showDetail(t)});
 cy.on('tap',e=>{if(e.target===cy){hideCtx();cy.elements().removeClass('faded')}});
 const ctx=$('#ctx');function hideCtx(){ctx.style.display='none'}
 cy.on('cxttap','node',e=>{
-  const n=e.target,k=n.data('kind');if(k==='group')return;tip.style.display='none';
+  const n=e.target,k=n.data('kind');tip.style.display='none';
   const items=[];
+  if(k==='group')items.push(['stackGroup','堆疊此集團'],['delGroup','刪除此集團全部節點']);
+  if(k==='stack')items.push(['unstack','展開堆疊']);
   if(k==='company'&&n.data('ban'))items.push(['dir',n.data('done')?'重新查詢董監事':'展開董監事'],['addr','同址／同棟公司'],['seed','設為起點重新查詢']);
   if(k==='person')items.push(['person',n.data('done')?'重新反查':'反查其他公司']);
-  if(k==='addr')items.push(['addr','列出此門牌公司']);
-  items.push(['focus','聚焦相鄰關係'],['pin',n.locked()?'解除固定位置':'固定位置'],['del','刪除']);
+  if(k==='addr'){items.push(['stackAddrSame','堆疊此門牌的同址公司'],['stackAddrBld','堆疊此門牌的同棟公司'],['addr','重新檢索此門牌']);if(n.data('scope')==='same'&&n.data('bldOnly')>0)items.push(['addrBld',`加入同棟其他樓層（${n.data('bldOnly')} 家）`])}
+  if(k!=='group'&&k!=='stack')items.push(['stackLeaves','堆疊其末端節點']);
+  if(cy.$('node:selected').not('[kind="group"]').length>=2)items.push(['stackSel',`堆疊選取的 ${cy.$('node:selected').not('[kind="group"]').length} 個節點`]);
+  const sl=srcLinks(n);if(sl.length)items.push(['src0',`開啟：${sl[0][0]}`]);
+  if(k!=='group')items.push(['focus','聚焦相鄰關係'],['pin',n.locked()?'解除固定位置':'固定位置'],['del','刪除']);
   ctx.innerHTML=`<div class="t">${esc(elName(n))}</div>`+items.map(([a,t])=>`<button data-a="${a}"${a==='del'?' class="del"':''}>${t}</button>`).join('');
   const o=e.originalEvent;ctx.style.display='block';ctx.style.left=Math.min(o.clientX,innerWidth-210)+'px';ctx.style.top=Math.min(o.clientY,innerHeight-ctx.offsetHeight-8)+'px';
   ctx.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideCtx();act(n,b.dataset.a)});
@@ -785,34 +1359,51 @@ cy.on('cxttap','node',e=>{
 document.addEventListener('click',e=>{if(!e.target.closest('#ctx'))hideCtx();if(!e.target.closest('#mExp'))$('#mExp').classList.remove('open')});
 function focusOn(n){cy.elements().addClass('faded');const nb=n.closedNeighborhood();nb.removeClass('faded');nb.ancestors().removeClass('faded');n.ancestors().removeClass('faded')}
 function act(n,a){
+  if(a==='stackGroup'){const g=groups.find(x=>'G:'+x.k===n.id());const st=stackNodes(n.children(),`集團 ${g?g.k:''}（${n.children('[kind="company"]').length} 家公司）`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
+  if(a==='src0'){const sl=srcLinks(n);if(sl.length)openUrl(sl[0][1]);return}
+  if(a==='stackAddrSame')return applyStacks(addrStacks(n,'same'),'此門牌同址公司');
+  if(a==='stackAddrBld')return applyStacks(addrStacks(n,'bld'),'此門牌同棟公司');
+  if(a==='delGroup'){const c=n.children();snapshot();c.remove();n.remove();regroup();refresh();clearDetail();return toast(`已刪除 ${c.length} 個節點，可按「復原」還原`)}
+  if(a==='unstack'){unstack(n);regroup();runLayout(undefined,false);refresh();smartFit();return}
+  if(a==='stackSel'){const st=stackNodes(cy.$('node:selected').not('[kind="group"]'));if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
+  if(a==='stackLeaves'){const lv=n.neighborhood('node').filter(x=>!['group','stack'].includes(x.data('kind'))&&!x.hasClass('seed')&&x.connectedEdges().length===1);if(lv.length<2)return toast('這個節點的末端節點少於 2 個');const st=stackNodes(lv,`${n.data('name')||n.data('label')} 的 ${lv.length} 個相連節點`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
   if(a==='del'){snapshot();n.remove();regroup();clearDetail()}
   else if(a==='focus')focusOn(n);
   else if(a==='pin'){n.locked()?n.unlock():n.lock();toast(n.locked()?'已固定位置，重新排版時不移動':'已解除固定')}
   else if(a==='seed'){$('#append').checked=false;startCompany(n.data('ban'),n.data('name'))}
   else if(a==='personAll')expandOne(n,'person',true);
   else if(a==='addrAll')expandOne(n,'addr',true);
+  else if(a==='addrBld')expandOne(n,'addrBld');
+  else if(a==='pccTab'){pFilter=n.data('name')||'';userTab=true;tab('pcc')}
+  else if(a==='pdTab'){dFilter=n.data('name')||'';userTab=true;tab('pd')}
   else expandOne(n,a);
 }
 
 /* ---------- 右側檢視器 ---------- */
-function tab(t){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='groups')renderGroups();if(t==='table')renderTable();$('#right').classList.add('show')}
-$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+let userTab=false;function tab(t){app.classList.toggle('wide',t==='pcc'||t==='pd');setTimeout(()=>cy.resize(),240);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='groups')renderGroups();if(t==='table')renderTable();if(t==='pcc')renderPcc();if(t==='pd')renderPd();if(mq.matches&&userTab)togglePanel('right',true);else if(!mq.matches&&app.classList.contains('noright')&&userTab)togglePanel('right',true)}
+$$('#tabs button').forEach(b=>b.onclick=()=>{userTab=false;tab(b.dataset.t)});
 function clearDetail(){$('#p-detail').innerHTML='<div class="blank">點選圖上的公司、人物或地址，<br>這裡會顯示登記資料與相連關係。</div>';cy.elements().removeClass('faded')}
 function showDetail(el){
   if(!el||el.removed())return;const k=el.isEdge()?'edge':el.data('kind');
-  const B={company:'<span class="badge">公司</span>',person:'<span class="badge p">自然人</span>',addr:'<span class="badge a">登記門牌</span>',group:'<span class="badge g">集團</span>',edge:'<span class="badge">關係</span>'}[k];
+  const B={pol:'<span class="badge" style="background:#ffe4e6;color:#be123c">受贈對象</span>',stack:'<span class="badge" style="background:#eef2f7;color:#475569">堆疊</span>',company:'<span class="badge">公司</span>',person:'<span class="badge p">自然人</span>',addr:'<span class="badge a">登記門牌</span>',group:'<span class="badge g">集團</span>',edge:'<span class="badge">關係</span>'}[k];
   let st='';if(k==='company'&&el.hasClass('investor'))st+=' <span class="badge v">投資法人</span>';if(k==='company'&&el.data('status'))st+=` <span class="badge st${isDead(el.data('status'))?' x':''}">${esc(el.data('status'))}</span>`;
   let sub='';if(k==='company')sub=el.data('ban')||'統編未查得';if(k==='person')sub=el.data('done')?`查得 ${el.data('total')||0} 筆職務`:'尚未反查';if(k==='addr')sub=`同門牌 ${el.data('total')||0} 家`;
   let h=`<div class="dh">${B}${st}<h3>${esc(elName(el))}</h3><div class="sub num">${esc(sub)}</div></div>`;
   const btn=(a,t,p)=>`<button data-a="${a}"${p?' class="pri"':''}>${t}</button>`;
   if(k==='company')h+=`<div class="acts">${el.data('ban')?btn('dir',el.data('done')?'重新查詢':'展開董監事',!el.data('done'))+btn('addr','同址／同棟')+btn('seed','設為起點'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='person')h+=`<div class="acts">${btn('person',el.data('done')?'重新反查':'反查其他公司',!el.data('done'))}${el.data('found')>(el.data('total')||0)||el.data('total')>CAP()?btn('personAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div><div class="alert">以姓名比對，未經身分驗證，可能包含同名不同人。請以登記卷宗或其他資料確認。</div>`;
-  if(k==='addr')h+=`<div class="acts">${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='pol')h+=`<div class="acts">${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='group')h+=`<div class="acts">${btn('stackGroup','堆疊此集團')}${btn('delGroup','刪除此集團全部節點')}</div>`;
+  if(k==='addr')h+=`<div class="acts">${btn('stackAddrSame','堆疊同址公司')}${btn('stackAddrBld','堆疊同棟公司')}${el.data('scope')==='same'&&el.data('bldOnly')>0?btn('addrBld',`加入同棟其他樓層（${el.data('bldOnly')} 家）`,true):''}${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='stack')h+=`<div class="acts">${btn('unstack','展開堆疊',true)}${btn('del','刪除')}</div>`+`<div class="blk"><h4>堆疊成員<span>${(el.data('saved')||[]).filter(j=>j.group==='nodes').length}</span></h4><div class="list">`+(el.data('saved')||[]).filter(j=>j.group==='nodes').map(j=>`<a><span>${esc(j.data.name||j.data.label)}</span><small>${esc({company:'公司',person:'自然人',addr:'門牌',stack:'堆疊'}[j.data.kind]||'')}</small></a>`).join('')+'</div></div>';
+  if(k==='company'&&el.data('ban')){const o=PCC.get(el.data('ban'));if(o){const sm=pccSum(o);h+=`<div class="blk"><h4>採購案件<span>${o.st==='ok'?sm.n:o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?(sm.n?`<table class="kv">${kv({'得標':sm.won+' 件','得標決標金額合計':money(sm.amt)+' 元','臺北市機關':sm.tp+' 件'})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(r=>`<a><span>${esc(r.title)}</span><small>${esc(r.date)}｜${r.role}</small></a>`).join('')+`</div><button data-a="pccTab" style="margin-top:8px">在採購分頁查看全部</button>`:'<div class="note" style="margin:0">查無採購案件</div>'):o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
+  if((k==='company'||k==='person')){const o=k==='company'?PDC.get(el.data('ban')):PDP.get(el.data('name'));if(o&&(o.st!=='ok'||o.recs.length)){const sm=pdSum(o);h+=`<div class="blk"><h4>政治獻金<span>${o.st==='ok'?sm.n+' 筆':o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?`<table class="kv">${kv({'捐贈總額':sm.total.toLocaleString('zh-TW')+' 元','受贈對象':sm.to+' 位','同名提醒':sm.multi?'有多位同名捐贈人，請核對身分證前三碼':''})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>b.amt-a.amt).slice(0,5).map(r=>`<a><span>${esc(r.to)}</span><small>${esc(r.roc)}｜${r.amt.toLocaleString('zh-TW')}</small></a>`).join('')+`</div><button data-a="pdTab" style="margin-top:8px">在獻金分頁查看全部</button>`:o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
   const raw=rawOf(el);if(Object.keys(raw).length)h+=`<div class="blk"><h4>${k==='edge'?'關係明細':'登記資料'}</h4><table class="kv">${kv(raw)}</table></div>`;
   if(el.isNode()&&k!=='group'){const es=el.connectedEdges();if(es.length){
-    const grp={role:[],corp:[],addr:[]};es.forEach(e=>grp[e.data('kind')].push(e));
-    const T={role:'董監事職務',corp:'法人董監事',addr:'登記門牌'};
-    for(const g of ['role','corp','addr'])if(grp[g].length)h+=`<div class="blk"><h4>${T[g]}<span class="num">${grp[g].length}</span></h4><div class="list">`+grp[g].map(e=>{const o=e.source().same(el)?e.target():e.source();return`<a data-id="${esc(o.id())}"><span>${esc(elName(o))}</span><small>${esc(e.data('label'))}</small></a>`}).join('')+'</div></div>'}}
+    const grp={role:[],corp:[],addr:[],don:[],stack:[]};es.forEach(e=>(grp[e.data('kind')]||grp.stack).push(e));
+    const T={role:'董監事職務',corp:'法人董監事',addr:'登記門牌',don:'政治獻金',stack:'與堆疊的關係'};
+    for(const g of ['role','corp','addr','don','stack'])if(grp[g].length)h+=`<div class="blk"><h4>${T[g]}<span class="num">${grp[g].length}</span></h4><div class="list">`+grp[g].map(e=>{const o=e.source().same(el)?e.target():e.source();return`<a data-id="${esc(o.id())}"><span>${esc(elName(o))}</span><small>${esc(e.data('label'))}</small></a>`}).join('')+'</div></div>'}}
+  h+=srcBlock(el);
   if(k==='group'){const g=groups.find(x=>'G:'+x.k===el.id());if(g)h+=`<div class="blk"><h4>成員<span class="num">${g.ids.length}</span></h4><div class="list">`+g.ids.map(id=>{const n=cy.getElementById(id);return`<a data-id="${esc(id)}"><span>${esc(n.data('name'))}</span><small class="num">${esc(n.data('ban'))}</small></a>`}).join('')+'</div></div>'}
   $('#p-detail').innerHTML=h;tab('detail');
   $('#p-detail').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(el,b.dataset.a));
@@ -825,29 +1416,420 @@ function renderGroups(){
   p.innerHTML=groups.map(g=>`<div class="gcard" style="--gc:${g.c}"><header><b>集團 ${g.k}</b><small>${g.ids.length} 家</small></header><div class="list">`+g.ids.map(id=>{const n=cy.getElementById(id);return`<a data-id="${esc(id)}"><span>${esc(n.data('name'))}</span><small class="num">${esc(n.data('ban'))}</small></a>`}).join('')+`</div><footer>認定依據：${esc(g.reasons.join('、'))}<a data-sel="${g.k}">在圖上選取</a></footer></div>`).join('');
   bindJump(p);p.querySelectorAll('[data-sel]').forEach(a=>a.onclick=()=>{const g=groups.find(x=>x.k==+a.dataset.sel);cy.$(':selected').unselect();const s=cy.collection(g.ids.map(id=>cy.getElementById(id)));s.select();cy.animate({fit:{eles:s,padding:80},duration:300})});
 }
-let tSort={k:'name',d:1},tFilter='';
+let tSort={k:'kind',d:1},tFilter='',tType='all';const tChecked=new Set();
+const KN={company:'公司',person:'自然人',addr:'門牌',pol:'受贈對象',stack:'堆疊'};
 function renderTable(){
   const p=$('#p-table');
-  const rows=cy.nodes('[kind="company"]').map(n=>({id:n.id(),name:n.data('name')||'',ban:n.data('ban')||'',status:n.data('status')||'',group:n.parent().nonempty()?+n.parent().id().slice(2):'',deg:n.connectedEdges().length}));
-  const f=rows.filter(r=>!tFilter||(r.name+r.ban).includes(tFilter)).sort((a,b)=>{const x=a[tSort.k],y=b[tSort.k];return(x>y?1:x<y?-1:0)*tSort.d});
+  const all=cy.nodes().not('[kind="group"]').map(n=>{const k=n.data('kind');return{id:n.id(),kind:k,name:n.data('name')||n.data('label')||'',
+    info:k==='company'?(n.data('ban')||'統編未查得'):k==='stack'?`${n.data('count')} 個節點`:k==='addr'?`同門牌 ${n.data('total')||0} 家`:k==='person'&&n.hasClass('former')?'只有曾任職務':'',
+    status:k==='company'?(n.data('status')||''):'',group:n.parent().nonempty()?+n.parent().id().slice(2):'',deg:n.connectedEdges().length,seed:n.hasClass('seed')}});
+  for(const id of [...tChecked])if(cy.getElementById(id).empty())tChecked.delete(id);
+  const cnt={all:all.length};all.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
+  if(tType!=='all'&&!cnt[tType])tType='all';
+  const f=all.filter(r=>(tType==='all'||r.kind===tType)&&(!tFilter||(r.name+r.info+r.status).includes(tFilter))).sort((a,b)=>{const x=a[tSort.k],y=b[tSort.k];return(x>y?1:x<y?-1:0)*tSort.d});
   const th=(k,t)=>`<th data-k="${k}">${t}${tSort.k===k?(tSort.d>0?' ▲':' ▼'):''}</th>`;
-  p.innerHTML=`<div class="tbar"><input type="text" id="tq" placeholder="篩選公司名稱或統編" value="${esc(tFilter)}"></div><table class="grid"><thead><tr>${th('name','公司')}${th('ban','統編')}${th('status','狀態')}${th('group','集團')}${th('deg','關係')}</tr></thead><tbody>`+
-    (f.map(r=>`<tr data-id="${esc(r.id)}"><td>${esc(r.name)}</td><td class="n">${esc(r.ban)}</td><td class="${isDead(r.status)?'st1':'st0'}">${esc(r.status)}</td><td class="n">${r.group}</td><td class="n">${r.deg}</td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mute)">沒有資料</td></tr>')+'</tbody></table>';
+  const allChk=f.length&&f.every(r=>tChecked.has(r.id));
+  p.innerHTML=`<div class="tbar"><input type="text" id="tq" placeholder="篩選名稱、統編、狀態" value="${esc(tFilter)}">
+    <div class="tchips">${[['all','全部'],['company','公司'],['person','自然人'],['addr','門牌'],['pol','受贈對象'],['stack','堆疊']].filter(([v])=>v==='all'||cnt[v]).map(([v,t])=>`<button data-ty="${v}" class="${tType===v?'on':''}">${t} ${cnt[v]||0}</button>`).join('')}</div>
+    <div class="tact"><button id="tAll">勾選目前清單（${f.length}）</button><button id="tNone">取消勾選</button><button id="tDel" class="danger"${tChecked.size?'':' disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>刪除勾選（${tChecked.size}）</button><button id="tStack"${tChecked.size>1?'':' disabled'}>堆疊勾選</button><button id="tSel"${tChecked.size?'':' disabled'}>在圖上選取</button></div></div>
+    <table class="grid"><thead><tr><th class="c"><input type="checkbox" id="tHead"${allChk?' checked':''} aria-label="全選"></th>${th('name','名稱')}${th('kind','類型')}${th('info','統編／說明')}${th('status','狀態')}${th('group','集團')}${th('deg','關係')}</tr></thead><tbody>`+
+    (f.map(r=>`<tr data-id="${esc(r.id)}" class="${tChecked.has(r.id)?'chk':''}"><td class="c"><input type="checkbox" data-c="${esc(r.id)}"${tChecked.has(r.id)?' checked':''} aria-label="勾選 ${esc(r.name)}"></td><td>${r.seed?'⭐ ':''}${esc(r.name)}${(()=>{const n=cy.getElementById(r.id);const l=srcLinks(n);return l.length?` <a class="ext" href="${esc(l[0][1])}" target="_blank" rel="noopener" title="${esc(l[0][0])}">↗</a>`:''})()}</td><td>${KN[r.kind]||''}</td><td class="n">${esc(r.info)}</td><td class="${r.status?(isDead(r.status)?'st1':'st0'):''}">${esc(r.status)}</td><td class="n">${r.group}</td><td class="n">${r.deg}</td></tr>`).join('')||'<tr><td colspan="7" style="color:var(--mute)">沒有資料</td></tr>')+'</tbody></table>';
   const q=$('#tq');q.oninput=()=>{tFilter=q.value.trim();renderTable();const n=$('#tq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
-  p.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;tSort=tSort.k===k?{k,d:-tSort.d}:{k,d:1};renderTable()});
+  p.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{tType=b.dataset.ty;renderTable()});
+  p.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;tSort=tSort.k===k?{k,d:-tSort.d}:{k,d:1};renderTable()});
+  p.querySelectorAll('a.ext').forEach(a=>a.onclick=e=>e.stopPropagation());
+  p.querySelectorAll('input[data-c]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{c.checked?tChecked.add(c.dataset.c):tChecked.delete(c.dataset.c);renderTable()}});
+  $('#tHead').onchange=e=>{f.forEach(r=>e.target.checked?tChecked.add(r.id):tChecked.delete(r.id));renderTable()};
+  $('#tAll').onclick=()=>{f.forEach(r=>tChecked.add(r.id));renderTable()};
+  $('#tNone').onclick=()=>{tChecked.clear();renderTable()};
+  const picked=()=>cy.collection([...tChecked].map(id=>cy.getElementById(id)).filter(x=>x.nonempty()));
+  $('#tDel').onclick=()=>{const c=picked();if(!c.length)return;snapshot();c.remove();tChecked.clear();regroup();refresh();clearDetail();toast(`已刪除 ${c.length} 個節點，可按「復原」還原`)};
+  $('#tStack').onclick=()=>{const c=picked();if(c.length<2)return;tChecked.clear();applyStacks([{col:c,label:`勾選的 ${c.length} 個節點`}],'勾選節點')};
+  $('#tSel').onclick=()=>{const c=picked();cy.$(':selected').unselect();c.select();cy.animate({fit:{eles:c,padding:80},duration:300})};
   bindJump(p);
 }
 
+
+/* ---------- 採購資料（g0v 政府採購 API） ---------- */
+const PCC=new Map(),PCC_BASES=['https://pcc-api.openfun.app/api','https://pcc.g0v.ronny.tw/api'];let pccBase=null;
+async function pget(path){const bases=pccBase?[pccBase]:PCC_BASES;let err;for(const b of bases){try{const d=await jget(b+path,'pcc');pccBase=b;return d}catch(e){err=e}}throw err}
+const amt=v=>{if(v==null||v==='')return null;if(typeof v==='number')return v;const m=String(v).replace(/,/g,'').match(/\d+(\.\d+)?/);return m?Math.round(+m[0]):null};
+const keyList=(o,k)=>Array.isArray(o)?o.flatMap(x=>(x&&x[k])||[]):((o&&o[k])||[]);
+const ymd8=d=>{d=String(d||'');return d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:d};
+const RANK={'得標':3,'未得標':2,'投標':1,'相關':0};
+function normRec(r,ban){
+  const b=r.brief||{},c=b.companies||{},ids=(c.ids||[]).map(String),i=ids.indexOf(ban),nm=i>=0?(c.names||[])[i]:'';
+  const segs=[...keyList(c.name_key,nm),...keyList(c.id_key,ban)].flatMap(k=>String(k).split(':'));
+  const role=segs.some(x=>/^得標廠商\d*$/.test(x))?'得標':segs.some(x=>/^未得標廠商\d*$/.test(x))?'未得標':segs.some(x=>/^投標廠商\d*$/.test(x))?'投標':'相關';
+  const det=r.detail||{};
+  return{key:`${r.unit_id}|${r.job_number}`,date:ymd8(r.date),title:clean(b.title),unit:clean(r.unit_name||det['機關資料:機關名稱']),type:clean(b.type),cat:clean(b.category),role,
+    award:amt(r.award_amount)??amt(det['決標資料:總決標金額']),budget:amt(r.budget_amount)??amt(det['採購資料:預算金額']),
+    tp:/臺北市|台北市/.test(r.unit_name||''),url:r.source_url||det.url||'',job:r.job_number||'',uid:r.unit_id||'',ann:1};
+}
+async function fetchPcc(ban){
+  const ex=PCC.get(ban);if(ex&&ex.st!=='err')return ex;
+  const o={st:'loading',recs:[],total:0};PCC.set(ban,o);markPcc(ban);
+  try{const maxP=Math.max(1,Math.ceil(+opt('pccMax')/100)),by=new Map();
+    const cols='&columns[]='+encodeURIComponent('決標資料:總決標金額')+'&columns[]='+encodeURIComponent('採購資料:預算金額');
+    for(let p=1;p<=maxP;p++){const j=await pget(`/searchbycompanyid?query=${ban}&page=${p}${cols}`);const rs=(j&&j.records)||[];o.total=(j&&j.total_records)||rs.length;
+      for(const r of rs){const x=normRec(r,ban),y=by.get(x.key);
+        if(!y){by.set(x.key,x);continue}
+        y.ann++;if(x.date>y.date){y.date=x.date;y.type=x.type;y.url=x.url||y.url}
+        if(RANK[x.role]>RANK[y.role])y.role=x.role;if(x.award!=null)y.award=Math.max(y.award||0,x.award);if(x.budget!=null)y.budget=Math.max(y.budget||0,x.budget);if(!y.cat)y.cat=x.cat}
+      if(rs.length<100||p>=((j&&j.total_pages)||1))break}
+    o.recs=[...by.values()];o.st='ok';o.trunc=o.total>maxP*100;
+  }catch(e){o.st='err';o.err=e.message}
+  markPcc(ban);return o;
+}
+function pccSum(o){if(!o)return null;const won=o.recs.filter(r=>r.role==='得標');return{st:o.st,n:o.recs.length,won:won.length,amt:won.reduce((s,r)=>s+(r.award||0),0),tp:o.recs.filter(r=>r.tp).length}}
+let pccT=null;
+function markPcc(ban){const n=cy.getElementById('C:'+ban);if(n.nonempty()){n.data('pcc',pccSum(PCC.get(ban)));paint(n)}clearTimeout(pccT);pccT=setTimeout(()=>{pccKpi();if($('#p-pcc').classList.contains('on'))renderPcc()},250)}
+const pq=[];let pqRun=0;
+function queuePcc(force){if(!opt('autoPcc')&&!force)return;cy.nodes('[kind="company"]').forEach(n=>{const b=n.data('ban');if(b&&(!PCC.has(b)||(force&&PCC.get(b).st==='err'))&&!pq.includes(b)){if(force&&PCC.get(b)&&PCC.get(b).st==='err')PCC.delete(b);pq.push(b)}});pump()}
+function pump(){while(pqRun<2&&pq.length){const b=pq.shift();pqRun++;fetchPcc(b).finally(()=>{pqRun--;pump()})}$('#pccProg').textContent=pq.length||pqRun?`採購查詢中，剩 ${pq.length+pqRun} 家`:''}
+function pccRows(){const rows=[];cy.nodes('[kind="company"]').forEach(n=>{const o=PCC.get(n.data('ban'));if(o&&o.st==='ok')o.recs.forEach(r=>rows.push({...r,comp:n.data('name'),ban:n.data('ban'),nid:n.id()}))});return rows}
+function pccKpi(){const rows=pccRows();$('#kT').innerHTML=rows.length?`${rows.length}<small>得標 ${rows.filter(r=>r.role==='得標').length}</small>`:'0';$('#tP').textContent=rows.length}
+let pSort={k:'date',d:-1},pFilter='',pMode='all';
+const money=v=>v==null?'':v.toLocaleString('zh-TW');
+function renderPcc(){
+  const p=$('#p-pcc');const comps=cy.nodes('[kind="company"]').filter(n=>n.data('ban'));
+  const st={ok:0,loading:0,err:0,none:0};comps.forEach(n=>{const o=PCC.get(n.data('ban'));st[o?o.st:'none']++});
+  const all=pccRows(),won=all.filter(r=>r.role==='得標');
+  let rows=all.filter(r=>(pMode==='won'?r.role==='得標':pMode==='tp'?r.tp:true)&&(!pFilter||(r.title+r.comp+r.unit+r.ban+r.job).includes(pFilter)));
+  const K=pSort.k,num=['award','budget','ann'].includes(K);
+  rows.sort((a,b)=>{const x=a[K],y=b[K];if(num){if(x==null)return 1;if(y==null)return -1;return(x-y)*pSort.d}const sx=K==='role'?RANK[x]:String(x||''),sy=K==='role'?RANK[y]:String(y||'');return(sx>sy?1:sx<sy?-1:0)*pSort.d});
+  const th=(k,t)=>`<th data-k="${k}">${t}${pSort.k===k?(pSort.d>0?' ▲':' ▼'):''}</th>`;
+  const rc={'得標':'w','未得標':'l','投標':'b','相關':'o'};
+  const truncN=comps.filter(n=>{const o=PCC.get(n.data('ban'));return o&&o.trunc}).length;
+  p.innerHTML=`<div class="psum"><div><span>採購案件（去重後）</span><b>${all.length.toLocaleString()}</b></div><div><span>得標案件</span><b style="color:#15803d">${won.length.toLocaleString()}</b></div><div><span>得標之總決標金額合計</span><b>${money(won.reduce((s,r)=>s+(r.award||0),0))}</b></div><div><span>臺北市機關案件</span><b style="color:#b45309">${all.filter(r=>r.tp).length.toLocaleString()}</b></div></div>
+  <div class="pst">已查 ${st.ok} 家${st.loading?`，查詢中 ${st.loading} 家`:''}${st.none?`，未查 ${st.none} 家`:''}${st.err?`，<b style="color:#b91c1c">失敗 ${st.err} 家</b>`:''}${truncN?`；${truncN} 家超過讀取上限，未全部列出`:''}　<a id="pRun" style="color:#b45309;cursor:pointer;font-weight:700">${st.none||st.err?'查詢未查／失敗的公司':'重新整理'}</a></div>
+  <div class="pbar"><input type="text" id="pq" placeholder="篩選標案、公司、機關" value="${esc(pFilter)}"><div class="chipset">${[['all','全部'],['won','僅得標'],['tp','臺北市機關']].map(([v,t])=>`<button data-m="${v}" class="${pMode===v?'on':''}">${t}</button>`).join('')}</div></div>
+  <div class="ptw"><table class="ptab"><thead><tr>${th('date','日期')}${th('comp','公司')}${th('title','標案名稱')}${th('unit','機關')}${th('type','公告類型')}${th('role','角色')}${th('award','總決標金額')}${th('budget','預算金額')}<th>連結</th></tr></thead><tbody>`+
+  (rows.slice(0,800).map(r=>`<tr data-id="${esc(r.nid)}"><td class="d">${esc(r.date)}</td><td>${esc(r.comp)}</td><td>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>`:esc(r.title)}${r.ann>1?` <small style="color:var(--mute)">（${r.ann} 則公告）</small>`:''}</td><td>${esc(r.unit)}${r.tp?'<span class="tp">北市</span>':''}</td><td>${esc(r.type)}</td><td><span class="role ${rc[r.role]}">${r.role}</span></td><td class="n">${money(r.award)}</td><td class="n">${money(r.budget)}</td><td>${r.url?`<a class="ext" href="${esc(r.url)}" target="_blank" rel="noopener">公告 ↗</a><br>`:''}${r.uid&&r.job?`<a class="ext" href="${esc(U.pccTender(r.uid,r.job))}" target="_blank" rel="noopener">檢視 ↗</a>`:''}</td></tr>`).join('')||`<tr><td colspan="9" style="color:var(--mute);padding:16px">${st.loading?'查詢中…':'沒有符合的採購案件'}</td></tr>`)+
+  `</tbody></table></div>${rows.length>800?`<div class="blank">共 ${rows.length} 筆，畫面顯示前 800 筆；完整清單請從「下載 → 採購案件清單 CSV」取得。</div>`:''}<div class="note" style="padding:8px 12px 16px">總決標金額為該標案整體金額，多家共同得標時並非單一廠商分得金額。資料來源：g0v 政府採購資料 API（政府電子採購網公告）。<a data-help="h-pcc" style="color:var(--brand);cursor:pointer;margin-left:6px">說明</a></div>`;
+  const q=$('#pq');q.oninput=()=>{pFilter=q.value.trim();renderPcc();const n=$('#pq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  p.querySelectorAll('.chipset button').forEach(b=>b.onclick=()=>{pMode=b.dataset.m;renderPcc()});
+  p.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;pSort=pSort.k===k?{k,d:-pSort.d}:{k,d:['date','award','budget'].includes(k)?-1:1};renderPcc()});
+  p.querySelectorAll('a[href]').forEach(a=>a.onclick=e=>e.stopPropagation());
+  $('#pRun').onclick=()=>{queuePcc(true);renderPcc()};
+  bindJump(p);
+}
+function pccTip(n){const o=PCC.get(n.data('ban'));if(!o)return'';if(o.st==='loading')return'<div class="sep">採購資訊</div><div>查詢中…</div>';if(o.st==='err')return`<div class="sep">採購資訊</div><div>查詢失敗：${esc(o.err)}</div>`;
+  const s=pccSum(o);if(!s.n)return'<div class="sep">採購資訊</div><div>查無採購案件</div>';
+  const top=o.recs.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,4);
+  return`<div class="sep">採購資訊</div><table>${kv({'案件數':`${s.n} 件（得標 ${s.won} 件）${o.trunc?'，未全部讀取':''}`,'得標決標金額合計':money(s.amt)+' 元','臺北市機關':s.tp+' 件'})}</table>`+top.map(r=>`<div style="margin-top:4px">${esc(r.date)}｜<b style="color:${r.role==='得標'?'#86efac':'#cbd5e1'}">${r.role}</b>｜${esc(r.title)}<br><span style="color:#94a3b8">${esc(r.unit)}${r.award!=null?'｜'+money(r.award)+' 元':''}</span></div>`).join('')}
+
+
+/* ---------- 政治獻金（監察院政治獻金公開查閱平臺資料，江明宗 kiang/ardata.cy.gov.tw 整理） ---------- */
+const PD_BASES=['https://kiang.github.io/ardata.cy.gov.tw/report/incomes/','https://raw.githubusercontent.com/kiang/ardata.cy.gov.tw/master/report/incomes/'];let pdBase=null;
+const tcache=new Map();
+async function tget(url,kind){
+  if(tcache.has(url))return tcache.get(url);
+  apiCalls++;$('#nApi').textContent=apiCalls;
+  let to;const timeout=new Promise((_,no)=>{to=setTimeout(()=>no(Object.assign(new Error('timeout'),{name:'AbortError'})),30000)});
+  try{const r=await Promise.race([fetch(url),timeout]);
+    if(r.status===404){tcache.set(url,null);setOK(kind,true);return null}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const t=await r.text();tcache.set(url,t);setOK(kind,true);return t}
+  catch(e){setOK(kind,false);throw new Error(e.name==='AbortError'?'連線逾時':(/fetch/i.test(e.message)?'無法連線到政治獻金資料':e.message))}
+  finally{clearTimeout(to)}
+}
+async function pdGet(path){const bases=pdBase?[pdBase]:PD_BASES;let err;for(const b of bases){try{const t=await tget(b+path.split('/').map(encodeURIComponent).join('/'),'pd');pdBase=b;return t}catch(e){err=e}}throw err}
+function csvLine(l){if(l.indexOf('"')<0)return l.split(',');const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o}
+const parseCsv=t=>String(t||'').replace(/^﻿/,'').split(/\r?\n/).filter(x=>x.trim()).map(csvLine);
+const rocNorm=s=>{s=String(s||'').trim();const m=s.match(/^(\d{2,3})\/?(\d{2})\/?(\d{2})$/)||s.match(/^(\d{2,3})\/(\d{1,2})\/(\d{1,2})$/);if(!m)return{roc:s,ad:''};const y=+m[1],mo=String(+m[2]).padStart(2,'0'),d=String(+m[3]).padStart(2,'0');return{roc:`${y}/${mo}/${d}`,ad:`${y+1911}-${mo}-${d}`}};
+const wan=v=>{v=+v||0;return v>=1e8?(v/1e8).toFixed(2).replace(/\.?0+$/,'')+'億':v>=1e4?(Math.round(v/1e3)/10).toLocaleString('zh-TW')+'萬':v.toLocaleString('zh-TW')};
+const PD={biz:null,ind:null,bp:null,ip:null},PDC=new Map(),PDP=new Map();
+function loadBiz(){if(PD.biz)return Promise.resolve(PD.biz);if(!PD.bp)PD.bp=pdGet('business.csv').then(t=>{const m=new Map();parseCsv(t).forEach(r=>{if(/^\d{8}$/.test(r[1]||''))m.set(r[1],{total:+r[0]||0,name:clean(r[2])})});PD.biz=m;return m}).catch(e=>{PD.bp=null;throw e});return PD.bp}
+function loadInd(){if(PD.ind)return Promise.resolve(PD.ind);if(!PD.ip)PD.ip=pdGet('individual.csv').then(t=>{const m=new Map();parseCsv(t).forEach(r=>{const key=r[1]||'';if(key.length<4)return;const nm=nameNorm(key.slice(3));if(!m.has(nm))m.set(nm,[]);m.get(nm).push({key,prefix:key.slice(0,3),total:+r[0]||0})});PD.ind=m;return m}).catch(e=>{PD.ip=null;throw e});return PD.ip}
+function pdRecs(t,dtype,id){return parseCsv(t).slice(1).map(r=>{const d=rocNorm(r[3]);return{elec:clean(r[0]),to:clean(r[1]),donor:clean(r[2]),roc:d.roc,ad:d.ad,amt:Math.round(parseFloat(String(r[4]||'0').replace(/,/g,''))||0),dtype,id}}).filter(r=>r.to)}
+async function fetchPdCompany(ban){
+  const ex=PDC.get(ban);if(ex&&ex.st!=='err')return ex;const o={st:'loading',recs:[]};PDC.set(ban,o);markPd('C:'+ban);
+  try{const idx=await loadBiz();if(idx.has(ban)){const t=await pdGet(`business/${ban}.csv`);o.recs=t?pdRecs(t,'公司',ban):[]}o.st='ok'}
+  catch(e){o.st='err';o.err=e.message}
+  markPd('C:'+ban);return o;
+}
+async function fetchPdPerson(name){
+  const ex=PDP.get(name);if(ex&&ex.st!=='err')return ex;const o={st:'loading',recs:[],prefixes:[]};PDP.set(name,o);markPd('P:'+name);
+  try{const idx=await loadInd();const keys=(idx.get(name)||[]).slice(0,6);o.prefixes=keys.map(k=>k.prefix);
+    for(const k of keys){const t=await pdGet(`individual/${k.key}.csv`);if(t)o.recs.push(...pdRecs(t,'個人',k.prefix).map(r=>({...r,key:k.key})))}o.st='ok'}
+  catch(e){o.st='err';o.err=e.message}
+  markPd('P:'+name);return o;
+}
+function pdSum(o){if(!o)return null;return{st:o.st,n:o.recs.length,total:o.recs.reduce((a,r)=>a+r.amt,0),to:new Set(o.recs.map(r=>r.to)).size,multi:(o.prefixes||[]).length>1}}
+function addRecipients(n,o){
+  if(!opt('pdShow')||!o||o.st!=='ok'||!o.recs.length||n.removed())return;
+  const by=new Map();o.recs.forEach(r=>{if(!by.has(r.to))by.set(r.to,{to:r.to,total:0,n:0,elec:new Set(),recs:[]});const x=by.get(r.to);x.total+=r.amt;x.n++;x.elec.add(r.elec);x.recs.push(r)});
+  const top=[...by.values()].sort((a,b)=>b.total-a.total).slice(0,+opt('pdTop'));
+  cy.batch(()=>top.forEach(x=>{
+    const rid='R:'+x.to;const {n:rn}=upsert(rid,{kind:'pol',name:x.to,label:x.to,raw:{'受贈對象':x.to,'類型':/黨$/.test(x.to)?'政黨':'擬參選人','說明':'滑鼠移到紅色連線可看捐贈明細'}},null,n);
+    const id=`don|${n.id()}|${rid}`,w=1.2+Math.log10(x.total/10000+1)*1.7;
+    const raw={'捐贈人':n.data('name'),'受贈對象':x.to,'捐贈合計':x.total.toLocaleString('zh-TW')+' 元','筆數':x.n,'選舉':[...x.elec].join('、'),'明細':x.recs.slice(0,6).map(r=>`${r.roc} ${r.amt.toLocaleString('zh-TW')}`).join('；')+(x.recs.length>6?' …':''),'來源':'監察院政治獻金公開查閱平臺（江明宗整理）'};
+    const e=cy.getElementById(id);
+    if(e.nonempty())e.data({label:`${wan(x.total)}（${x.n} 筆）`,w,raws:[raw]});
+    else cy.add({group:'edges',data:{id,source:n.id(),target:rid,kind:'don',label:`${wan(x.total)}（${x.n} 筆）`,w,raws:[raw]}});
+  }));
+  pdLayoutT();
+}
+let pdLt=null,relayoutPending=false;function pdLayoutT(){clearTimeout(pdLt);pdLt=setTimeout(()=>{if(!pq2.length&&!pq2Run&&!busyFlag){if(relayoutPending&&cy.nodes('[kind="pol"]').length){relayoutPending=false;runLayout();}else deOverlap(14*(+opt('spacing')||1.5));refresh()}},700)}
+let pdT=null;
+function markPd(id){const n=cy.getElementById(id);if(n.nonempty()){const o=n.data('kind')==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));n.data('pd',pdSum(o));paint(n);if(o&&o.st==='ok')addRecipients(n,o)}
+  clearTimeout(pdT);pdT=setTimeout(()=>{pdKpi();if($('#p-pd').classList.contains('on'))renderPd()},250)}
+const pq2=[];let pq2Run=0;
+function queuePd(force){
+  const items=[];
+  if(opt('autoPd')||force)cy.nodes('[kind="company"]').forEach(n=>{const b=n.data('ban');if(b&&(!PDC.has(b)||(force&&PDC.get(b).st==='err')))items.push(['c',b])});
+  if(opt('pdPerson')||force)cy.nodes('[kind="person"]').forEach(n=>{const m=n.data('name');if(m&&(!PDP.has(m)||(force&&PDP.get(m).st==='err')))items.push(['p',m])});
+  items.forEach(it=>{if(force){if(it[0]==='c'&&PDC.get(it[1])&&PDC.get(it[1]).st==='err')PDC.delete(it[1]);if(it[0]==='p'&&PDP.get(it[1])&&PDP.get(it[1]).st==='err')PDP.delete(it[1])}if(!pq2.some(x=>x[0]===it[0]&&x[1]===it[1]))pq2.push(it)});
+  pump2();
+}
+function pump2(){while(pq2Run<3&&pq2.length){const [k,v]=pq2.shift();pq2Run++;(k==='c'?fetchPdCompany(v):fetchPdPerson(v)).finally(()=>{pq2Run--;pump2();if(!pq2.length&&!pq2Run)pdLayoutT()})}$('#pdProg').textContent=pq2.length||pq2Run?`獻金查詢中，剩 ${pq2.length+pq2Run} 筆`:''}
+function pdRows(){const rows=[];
+  cy.nodes('[kind="company"]').forEach(n=>{const o=PDC.get(n.data('ban'));if(o&&o.st==='ok')o.recs.forEach(r=>rows.push({...r,donor:n.data('name')||r.donor,nid:n.id()}))});
+  cy.nodes('[kind="person"]').forEach(n=>{const o=PDP.get(n.data('name'));if(o&&o.st==='ok')o.recs.forEach(r=>rows.push({...r,nid:n.id(),multi:(o.prefixes||[]).length>1}))});
+  return rows}
+function pdKpi(){const rows=pdRows();$('#kD').innerHTML=rows.length?`${wan(rows.reduce((a,r)=>a+r.amt,0))}<small>${rows.length} 筆</small>`:'0';$('#tD').textContent=rows.length}
+let dSort={k:'ad',d:-1},dFilter='',dMode='all';
+function renderPd(){
+  const p=$('#p-pd');const all=pdRows();
+  const st={ok:0,loading:0,err:0};[...PDC.values(),...PDP.values()].forEach(o=>st[o.st]=(st[o.st]||0)+1);
+  let rows=all.filter(r=>(dMode==='biz'?r.dtype==='公司':dMode==='ind'?r.dtype==='個人':true)&&(!dFilter||(r.donor+r.to+r.elec+r.id).includes(dFilter)));
+  const K=dSort.k;rows.sort((a,b)=>{const x=a[K],y=b[K];if(K==='amt')return(x-y)*dSort.d;return(String(x)>String(y)?1:String(x)<String(y)?-1:0)*dSort.d});
+  const th=(k,t)=>`<th data-k="${k}">${t}${dSort.k===k?(dSort.d>0?' ▲':' ▼'):''}</th>`;
+  const total=all.reduce((a,r)=>a+r.amt,0);
+  p.innerHTML=`<div class="psum"><div><span>捐贈筆數</span><b>${all.length.toLocaleString()}</b></div><div><span>捐贈總額</span><b style="color:#be123c">${total.toLocaleString('zh-TW')}</b></div><div><span>捐贈者（圖上）</span><b>${new Set(all.map(r=>r.nid)).size}</b></div><div><span>受贈對象</span><b>${new Set(all.map(r=>r.to)).size}</b></div></div>
+  <div class="pst" style="background:#fff1f2;border-color:#fecdd3">已查 ${st.ok||0} 筆捐贈者${st.loading?`，查詢中 ${st.loading}`:''}${st.err?`，<b style="color:#b91c1c">失敗 ${st.err}</b>　<a id="dRun" style="color:#be123c;cursor:pointer;font-weight:700">重試</a>`:''}　個人以姓名比對，標示 ⚠ 者有多位同名捐贈人</div>
+  <div class="pbar"><input type="text" id="dq" placeholder="篩選捐贈人、受贈對象、選舉" value="${esc(dFilter)}"><div class="chipset">${[['all','全部'],['biz','公司'],['ind','個人']].map(([v,t])=>`<button data-m="${v}" class="${dMode===v?'on':''}">${t}</button>`).join('')}</div></div>
+  <div class="ptw"><table class="ptab rose"><thead><tr>${th('ad','日期')}${th('donor','捐贈人')}${th('dtype','類型')}${th('to','受贈對象')}${th('elec','選舉')}${th('amt','金額')}<th>來源</th></tr></thead><tbody>`+
+  (rows.slice(0,800).map(r=>`<tr data-id="${esc(r.nid)}"><td class="d">${esc(r.roc)}</td><td>${esc(r.donor)}${r.dtype==='個人'?` <small style="color:var(--mute)">${esc(r.id)}${r.multi?' ⚠':''}</small>`:''}</td><td><span class="role ${r.dtype==='公司'?'b':'o'}">${r.dtype}</span></td><td><a class="ext" style="font-size:12px;font-weight:700;color:#9f1239" href="${esc(U.pdCand(r.to))}" target="_blank" rel="noopener" title="此受贈對象的全部捐贈者">${esc(r.to)}</a></td><td>${esc(r.elec)}</td><td class="n">${r.amt.toLocaleString('zh-TW')}</td><td><a class="ext" href="${esc(r.dtype==='公司'?U.pdBiz(r.id):U.pdInd(r.key||''))}" target="_blank" rel="noopener">資料檔 ↗</a></td></tr>`).join('')||`<tr><td colspan="7" style="color:var(--mute);padding:16px">${st.loading?'查詢中…':'圖上的公司與人物查無政治獻金紀錄'}</td></tr>`)+
+  `</tbody></table></div>${rows.length>800?`<div class="blank">共 ${rows.length} 筆，畫面顯示前 800 筆；完整清單請從「下載 → 政治獻金清單 CSV」取得。</div>`:''}<div class="note" style="padding:8px 12px 16px">資料來源：監察院政治獻金公開查閱平臺之擬參選人、政黨收入明細，由江明宗（kiang/ardata.cy.gov.tw）彙整；實際數值以監察院最新公告為準。個人捐贈以姓名及身分證前三碼比對，未必為同一人。<a href="${U.ardata}" target="_blank" rel="noopener" style="color:var(--brand);margin-left:6px">監察院查閱平臺 ↗</a><a data-help="h-pcc" style="color:var(--brand);cursor:pointer;margin-left:6px">說明</a></div>`;
+  const q=$('#dq');q.oninput=()=>{dFilter=q.value.trim();renderPd();const n=$('#dq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  p.querySelectorAll('.chipset button').forEach(b=>b.onclick=()=>{dMode=b.dataset.m;renderPd()});
+  p.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;dSort=dSort.k===k?{k,d:-dSort.d}:{k,d:['ad','amt'].includes(k)?-1:1};renderPd()});
+  p.querySelectorAll('a[href]').forEach(a=>a.onclick=e=>e.stopPropagation());
+  const rr=$('#dRun');if(rr)rr.onclick=()=>{queuePd(true);renderPd()};
+  bindJump(p);
+}
+function pdTip(n){
+  const k=n.data('kind');
+  if(k==='pol'){const es=n.connectedEdges('[kind="don"]');if(!es.length)return'';const tot=es.reduce((a,e)=>a+(e.data('raws')[0]?parseInt(String(e.data('raws')[0]['捐贈合計']).replace(/\D/g,''))||0:0),0);
+    return`<div class="sep" style="color:#fda4af">來自圖上的政治獻金</div><table>${kv({'捐贈者':es.length+' 位','合計':tot.toLocaleString('zh-TW')+' 元'})}</table>`}
+  if(k!=='company'&&k!=='person')return'';
+  const o=k==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));if(!o)return'';
+  if(o.st==='loading')return'<div class="sep" style="color:#fda4af">政治獻金</div><div>查詢中…</div>';
+  if(o.st==='err')return`<div class="sep" style="color:#fda4af">政治獻金</div><div>查詢失敗：${esc(o.err)}</div>`;
+  if(!o.recs.length)return k==='company'?'<div class="sep" style="color:#fda4af">政治獻金</div><div>查無捐贈紀錄</div>':'';
+  const s=pdSum(o),top=o.recs.slice().sort((a,b)=>b.amt-a.amt).slice(0,4);
+  return`<div class="sep" style="color:#fda4af">政治獻金</div><table>${kv({'捐贈總額':s.total.toLocaleString('zh-TW')+' 元','筆數':s.n+' 筆','受贈對象':s.to+' 位','同名提醒':s.multi?`有 ${o.prefixes.length} 位同名捐贈人（身分證前三碼 ${o.prefixes.join('、')}），可能不是同一人`:''})}</table>`+top.map(r=>`<div style="margin-top:4px">${esc(r.roc)}｜<b style="color:#fda4af">${esc(r.to)}</b>｜${r.amt.toLocaleString('zh-TW')} 元<br><span style="color:#94a3b8">${esc(r.elec)}</span></div>`).join('')
+}
+setTimeout(()=>{['autoPd','pdPerson','pdShow'].forEach(k=>$('#'+k).addEventListener('change',()=>{if(k==='pdShow'&&!opt('pdShow')){snapshot();cy.nodes('[kind="pol"]').remove();refresh()}else if(k==='pdShow'){cy.nodes('[kind="company"]').forEach(n=>addRecipients(n,PDC.get(n.data('ban'))));cy.nodes('[kind="person"]').forEach(n=>addRecipients(n,PDP.get(n.data('name'))));refresh()}else queuePd()}))},0);
+
+/* ---------- 堆疊 ---------- */
+let stackSeq=0;
+function stackNodes(col,label,noSnap){
+  col=col.filter(n=>n.data('kind')!=='group');
+  if(col.length<2){toast('至少需要 2 個節點才能堆疊');return null}
+  if(!noSnap)snapshot();
+  const all=col.connectedEdges(),bb=col.boundingBox(),pos={x:(bb.x1+bb.x2)/2,y:(bb.y1+bb.y2)/2};
+  const saved=col.jsons().map(j=>{j.data={...j.data};delete j.data.parent;j.selected=false;return j}).concat(all.jsons().map(j=>({...j,selected:false})));
+  const kinds={};col.forEach(n=>{const k=n.data('kind');kinds[k]=(kinds[k]||0)+1});
+  const names=col.map(n=>n.data('name')||n.data('label'));
+  const id=`S:${++stackSeq}-${Date.now()%1e6}`;
+  const meta=new Map();
+  all.forEach(e=>{if(col.contains(e.source())&&col.contains(e.target()))return;const o=col.contains(e.source())?e.target():e.source();meta.set(o.id(),(meta.get(o.id())||0)+1)});
+  col.remove();
+  cy.add({group:'nodes',data:{id,kind:'stack',label:label||names.slice(0,3).join('、')+(names.length>3?' 等':''),name:label||`堆疊 ${names.length} 個節點`,count:names.length,kinds,saved,center:pos,
+    raw:{'堆疊內容':`${names.length} 個節點`,'成員':names.slice(0,12).join('、')+(names.length>12?` 等 ${names.length} 個`:''),'操作':'點一下展開還原'}},position:pos});
+  meta.forEach((c,o)=>{if(cy.getElementById(o).nonempty())cy.add({group:'edges',data:{id:`stk|${id}|${o}`,source:id,target:o,kind:'stack',label:c>1?`${c} 條關係`:'',raws:[{'說明':`與堆疊內節點有 ${c} 條關係`}]}})});
+  paint(cy.getElementById(id));
+  return cy.getElementById(id);
+}
+function unstack(s,noSnap){
+  if(!noSnap)snapshot();
+  const saved=s.data('saved')||[],c0=s.data('center')||s.position(),p=s.position(),dx=p.x-c0.x,dy=p.y-c0.y;
+  s.remove();
+  cy.add(saved.filter(j=>j.group==='nodes'&&cy.getElementById(j.data.id).empty()).map(j=>({...j,position:{x:j.position.x+dx,y:j.position.y+dy}})));
+  cy.add(saved.filter(j=>j.group==='edges'&&cy.getElementById(j.data.id).empty()&&cy.getElementById(j.data.source).nonempty()&&cy.getElementById(j.data.target).nonempty()));
+}
+function autoStack(){
+  snapshot();let made=0;
+  cy.nodes().not('[kind="group"],[kind="stack"]').forEach(h=>{if(h.removed())return;
+    const leaves=h.neighborhood('node').filter(x=>!['group','stack'].includes(x.data('kind'))&&!x.hasClass('seed')&&x.connectedEdges().length===1);
+    if(leaves.length>=4){stackNodes(leaves,`${h.data('name')||h.data('label')} 的 ${leaves.length} 個相連節點`,true);made++}});
+  if(!made){undo.pop();toast('沒有可自動堆疊的節點（同一節點下至少要有 4 個末端節點）');return}
+  regroup();runLayout(undefined,false);refresh();smartFit();toast(`已自動堆疊 ${made} 組末端節點，點堆疊卡可展開`);
+}
+function applyStacks(list,name){
+  snapshot();let made=0;
+  list.forEach(({col,label})=>{col=col.filter(n=>!n.removed()&&n.data('kind')!=='group');if(col.length>=2&&stackNodes(col,label,true))made++});
+  if(!made){undo.pop();toast(`「${name}」沒有可堆疊的節點（每組至少 2 個）`);return 0}
+  regroup();runLayout(undefined,false);refresh();smartFit();toast(`已依「${name}」堆疊 ${made} 組，點堆疊卡可展開`);return made;
+}
+const shortBk=s=>String(s).replace(/^(台北市|新北市|桃園市|台中市|台南市|高雄市)/,'');
+function addrStacks(a,mode){
+  const cs=a.connectedEdges('[kind="addr"]').connectedNodes('[kind="company"]');const out=[];
+  if(mode==='bld'){if(cs.length>=2)out.push({col:cs,label:`同棟：${shortBk(a.data('addr')||a.data('label'))}（${cs.length} 家）`});return out}
+  const b=new Map();cs.forEach(c=>{const k=c.data('fk')||normAddr(c.data('addr')||'');if(!k)return;if(!b.has(k))b.set(k,[]);b.get(k).push(c)});
+  b.forEach((arr,k)=>{if(arr.length>=2)out.push({col:cy.collection(arr),label:`同址：${shortBk(k)}（${arr.length} 家）`})});return out;
+}
+const one=(col,label)=>[{col,label:`${label}（${col.length} 個）`}];
+const pccOf=n=>PCC.get(n.data('ban')),pdOf=n=>n.data('kind')==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));
+const STACKS={
+  addrSame:['同址公司',()=>cy.nodes('[kind="addr"]').toArray().flatMap(a=>addrStacks(a,'same'))],
+  addrBld:['同棟公司',()=>cy.nodes('[kind="addr"]').toArray().flatMap(a=>addrStacks(a,'bld'))],
+  groups:['集團',()=>groups.map(g=>{const c=cy.getElementById('G:'+g.k).children();return{col:c,label:`集團 ${g.k}（${g.ids.length} 家公司）`}})],
+  persons:['全部自然人',()=>one(cy.nodes('[kind="person"]').not('.seed'),'自然人')],
+  formers:['曾任董監事',()=>one(cy.nodes('[kind="person"].former'),'只有曾任職務的自然人')],
+  addrs:['登記門牌',()=>one(cy.nodes('[kind="addr"]').not('.seed'),'登記門牌')],
+  pols:['受贈對象',()=>one(cy.nodes('[kind="pol"]'),'受贈政治人物／政黨')],
+  dead:['非核准設立',()=>one(cy.nodes('[kind="company"].inactive').not('.seed'),'非核准設立公司')],
+  unexp:['尚未展開',()=>one(cy.nodes('[kind="company"]').filter(n=>!n.data('done')&&!n.hasClass('seed')),'尚未展開的公司')],
+  won:['有得標紀錄',()=>one(cy.nodes('[kind="company"]').filter(n=>{const o=pccOf(n);return o&&o.st==='ok'&&o.recs.some(r=>r.role==='得標')}).not('.seed'),'有得標紀錄的公司')],
+  noPcc:['查無採購',()=>one(cy.nodes('[kind="company"]').filter(n=>{const o=pccOf(n);return o&&o.st==='ok'&&!o.recs.length}).not('.seed'),'查無採購案件的公司')],
+  donor:['有政治獻金',()=>one(cy.nodes('[kind="company"],[kind="person"]').filter(n=>{const o=pdOf(n);return o&&o.st==='ok'&&o.recs.length}).not('.seed'),'有政治獻金紀錄')],
+  noPd:['查無政治獻金',()=>one(cy.nodes('[kind="company"]').filter(n=>{const o=pdOf(n);return o&&o.st==='ok'&&!o.recs.length}).not('.seed'),'查無政治獻金的公司')],
+};
+function doStack(k){
+  $('#mStack').classList.remove('open');
+  if(k==='leaves')return autoStack();
+  if(k==='sel'){const s=cy.$('node:selected').not('[kind="group"]');if(s.length<2)return toast('請先框選或用 Shift 點選 2 個以上節點');return applyStacks([{col:s,label:`選取的 ${s.length} 個節點`}],'選取節點')}
+  if(k==='unstackAll'){if(!cy.nodes('[kind="stack"]').length)return toast('目前沒有堆疊');snapshot();let g=0;while(cy.nodes('[kind="stack"]').length&&g++<50)cy.nodes('[kind="stack"]').forEach(x=>unstack(x,true));regroup();runLayout(undefined,false);refresh();smartFit();return toast('已展開全部堆疊')}
+  const [name,fn]=STACKS[k];applyStacks(fn(),name);
+}
+$('#bStack').onclick=e=>{e.stopPropagation();const m=$('#mStack');const open=!m.classList.contains('open');$$('.menu').forEach(x=>x.classList.remove('open'));if(open){m.classList.add('open');const r=e.currentTarget.getBoundingClientRect(),dd=m.querySelector('.dd');dd.style.left=Math.min(r.left,innerWidth-250)+'px';dd.style.top=(r.bottom+6)+'px'}};
+$$('#mStack [data-s]').forEach(b=>b.onclick=()=>doStack(b.dataset.s));
+document.addEventListener('click',e=>{if(!e.target.closest('#mStack'))$('#mStack').classList.remove('open')});
+
+/* ---------- 節點快速刪除（滑鼠移到節點出現 ×） ---------- */
+const nx=$('#nx');let nxNode=null,nxT=null;
+cy.on('mouseover','node',e=>{const n=e.target;if(n.data('kind')==='group')return;clearTimeout(nxT);nxNode=n;const bb=n.renderedBoundingBox({includeLabels:false,includeOverlays:false});nx.style.left=Math.max(2,bb.x2-14)+'px';nx.style.top=Math.max(2,bb.y1-6)+'px';nx.style.display='flex'});
+cy.on('mouseout','node',()=>{clearTimeout(nxT);nxT=setTimeout(()=>nx.style.display='none',450)});
+nx.onmouseenter=()=>clearTimeout(nxT);nx.onmouseleave=()=>{nxT=setTimeout(()=>nx.style.display='none',200)};
+nx.onclick=()=>{if(!nxNode||nxNode.removed())return;const nm=nxNode.data('name')||nxNode.data('label');snapshot();nxNode.remove();nx.style.display='none';tip.style.display='none';regroup();refresh();clearDetail();toast(`已刪除「${nm}」，可按「復原」還原`)};
+cy.on('viewport drag',()=>{nx.style.display='none'});
+
+
+
+/* ---------- 資料來源連結 ---------- */
+const enc=encodeURIComponent;
+const U={
+  findbiz:ban=>`https://findbiz.nat.gov.tw/fts/query/QueryCmpyDetail/queryCmpyDetail.do?objectId=${enc(btoa('HC'+ban))}&banNo=${ban}`,
+  g0vCo:ban=>`https://company.g0v.ronny.tw/id/${ban}`,
+  g0vChg:ban=>`https://company.g0v.ronny.tw/index/changelog/${ban}`,
+  g0vName:n=>`https://company.g0v.ronny.tw/name/${enc(n)}`,
+  g0vFund:n=>`https://company.g0v.ronny.tw/fund/${enc(n)}`,
+  g0vAddr:a=>`https://company.g0v.ronny.tw/index/search?q=${enc('address:'+a)}`,
+  map:a=>`https://www.google.com/maps/search/?api=1&query=${enc(a)}`,
+  pccCo:ban=>`https://pcc-api.openfun.app/api/searchbycompanyid?query=${ban}`,
+  pccTender:(u,j)=>`https://openfunltd.github.io/pcc-viewer/tender.html?unit_id=${enc(u)}&job_number=${enc(j)}`,
+  pdBiz:ban=>`https://github.com/kiang/ardata.cy.gov.tw/blob/master/report/incomes/business/${ban}.csv`,
+  pdInd:key=>`https://github.com/kiang/ardata.cy.gov.tw/blob/master/report/incomes/individual/${enc(key)}.csv`,
+  pdCand:n=>`https://github.com/kiang/ardata.cy.gov.tw/blob/master/report/incomes/candidate/${enc(n)}.csv`,
+  ardata:'https://ardata.cy.gov.tw/data/search/individual'
+};
+function srcLinks(el){
+  const L=[];if(!el||el.empty&&el.empty())return L;const k=el.isEdge()?'edge':el.data('kind');
+  if(k==='company'){const b=el.data('ban'),nm=el.data('name');
+    if(b)L.push(['經濟部商工登記公示資料',U.findbiz(b),'官方登記資料'],['g0v 台灣公司資料',U.g0vCo(b),'董監事、經理人、稅籍'],['董監事與登記異動紀錄',U.g0vChg(b),'歷年變更']);
+    if(nm&&(el.hasClass('investor')||el.hasClass('unres')))L.push(['以此法人身分擔任董監事的公司',U.g0vFund(nm),'g0v 所代表法人檢索']);
+    if(el.data('addr'))L.push(['登記地址地圖',U.map(el.data('addr')),'Google 地圖']);
+    if(b&&PCC.has(b))L.push(['採購案件原始資料',U.pccCo(b),'g0v 政府採購 API']);
+    if(b&&PDC.get(b)&&PDC.get(b).recs.length)L.push(['政治獻金資料檔',U.pdBiz(b),'監察院資料彙整'],['監察院政治獻金公開查閱平臺',U.ardata,'官方查詢']);
+  }else if(k==='person'){const nm=el.data('name');L.push(['此人擔任職務的公司',U.g0vName(nm),'g0v 人名檢索']);
+    const o=PDP.get(nm),idx=PD.ind&&PD.ind.get(nameNorm(nm));if(o&&o.recs.length&&idx){idx.slice(0,6).forEach(x=>L.push([`政治獻金資料檔（${x.prefix}）`,U.pdInd(x.key),'監察院資料彙整']));L.push(['監察院政治獻金公開查閱平臺',U.ardata,'官方查詢'])}
+  }else if(k==='addr'){const a=el.data('query')||el.data('addr');L.push(['登記於此門牌的公司',U.g0vAddr(queryAddr(a)),'g0v 地址檢索'],['地圖',U.map(a),'Google 地圖'])}
+  else if(k==='pol'){L.push(['此受贈對象的全部捐贈者',U.pdCand(el.data('name')),'監察院資料彙整'],['監察院政治獻金公開查閱平臺',U.ardata,'官方查詢'])}
+  else if(k==='edge'){const s=el.source(),t=el.target(),kind=el.data('kind');
+    if(kind==='role'||kind==='corp'){const c=[s,t].find(x=>x.data('kind')==='company'&&x.data('ban'));if(c){L.push(['公司董監事名單（官方）',U.findbiz(c.data('ban')),c.data('name')],['公司董監事名單（g0v）',U.g0vCo(c.data('ban')),c.data('name')]);if(el.data('former'))L.push(['董監事異動紀錄',U.g0vChg(c.data('ban')),'曾任者的卸任時間'])}}
+    if(kind==='addr'){const a=[s,t].find(x=>x.data('kind')==='addr');if(a)L.push(['登記於此門牌的公司',U.g0vAddr(queryAddr(a.data('query')||a.data('addr'))),'g0v 地址檢索'])}
+    if(kind==='don'){if(s.data('kind')==='company'&&s.data('ban'))L.push(['捐贈者資料檔',U.pdBiz(s.data('ban')),s.data('name')]);L.push(['受贈對象的全部捐贈者',U.pdCand(t.data('name')),t.data('name')],['監察院政治獻金公開查閱平臺',U.ardata,'官方查詢'])}}
+  return L;
+}
+function srcBlock(el){const L=srcLinks(el);if(!L.length)return'';return`<div class="blk"><h4>資料來源與詳細資訊<span>${L.length}</span></h4><div class="srcl">`+L.map(([t,u,n])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗<small>${esc(n||'')}</small></a>`).join('')+'</div><div class="srcnote">本系統資料僅供初步篩選，請點上方連結到原始來源進一步查詢確認，必要時調閱登記卷宗或函詢主管機關。</div></div>'}
+function openUrl(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+
+/* ---------- 使用說明 ---------- */
+const help=$('#help');
+(()=>{const nav=$('#helpNav');nav.innerHTML=$$('#helpBody section').map(x=>`<a data-go="${x.id}">${esc(x.dataset.t)}</a>`).join('');nav.querySelectorAll('a').forEach(a=>a.onclick=()=>openHelp(a.dataset.go))})();
+function openHelp(id){help.classList.add('on');$('#helpVer').textContent=`v${VERSION}｜建置 ${BUILD}`;$('#hfVer').textContent=`v${VERSION}`;$('#hfBuild').textContent=BUILD;const t=id&&document.getElementById(id);$$('#helpNav a').forEach(a=>a.classList.toggle('on',a.dataset.go===id));if(t)t.scrollIntoView({block:'start'});else $('#helpBody').scrollTop=0;LS.set('helpSeen',1)}
+function closeHelp(){help.classList.remove('on')}
+$('#tHelp').onclick=()=>openHelp();$('#helpClose').onclick=closeHelp;
+help.addEventListener('click',e=>{if(e.target===help)closeHelp()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&help.classList.contains('on'))closeHelp()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(b){e.preventDefault();e.stopPropagation();$('#mStack').classList.remove('open');openHelp(b.dataset.help)}},true);
+$('#helpBody').addEventListener('scroll',()=>{const top=$('#helpBody').getBoundingClientRect().top;let cur='';$$('#helpBody section').forEach(x=>{if(x.getBoundingClientRect().top-top<80)cur=x.id});$$('#helpNav a').forEach(a=>a.classList.toggle('on',a.dataset.go===cur))});
+if(!LS.get('helpSeen',0))setTimeout(()=>toast('第一次使用？點右上角「使用說明」查看操作方式',6000),800);
+
+
+/* ---------- 版本與時間 ---------- */
+(()=>{const v=$('#vPill');if(v)v.innerHTML=`★ v${VERSION} <small>｜建置 ${BUILD}</small>`;
+  const fv=$('#footVer');if(fv)fv.innerHTML=`公司關聯圖譜<em>v${VERSION}</em>`;
+  const fb=$('#footBuild');if(fb)fb.textContent=`程式建置 ${BUILD}`;
+  const ck=$('#clock');const tick=()=>{const d=new Date();if(ck)ck.textContent=`現在時間 ${nowStr(d)}:${pad2(d.getSeconds())}`};tick();setInterval(tick,1000)})();
+
+/* ---------- 圖上搜尋列 ---------- */
+const GS={items:[],i:0};
+const KTAG={company:['公','#7fb0ff'],person:['人','#4fd1c5'],addr:['址','#ffab70'],pol:['獻','#ff8fa3'],stack:['疊','#a9b6cc'],group:['團','#f48fb1']};
+function gsIndex(){
+  const out=[];
+  const push=(d,path)=>{const k=d.kind;if(!KTAG[k])return;
+    const name=d.name||d.label||'';const extra=[d.ban,d.addr,d.query,k==='group'?d.label:''].filter(Boolean).join(' ');
+    out.push({id:d.id,k,name:k==='group'?(d.label||name):name,ban:d.ban||'',addr:d.addr||d.query||'',path,hay:(name+' '+extra).toLowerCase()})};
+  const walk=(saved,path)=>saved.forEach(j=>{if(j.group!=='nodes')return;push(j.data,path);if(j.data.kind==='stack')walk(j.data.saved||[],path.concat(j.data.id))});
+  cy.nodes().forEach(n=>{const d=n.data();push(d,[]);if(d.kind==='stack')walk(d.saved||[],[d.id])});
+  return out;
+}
+function gsRender(){
+  const q=$('#gs').value.trim(),box=$('#gsug');$('#gsx').style.display=q?'flex':'none';
+  if(!q){box.style.display='none';return}
+  if(!cy.nodes().length){box.innerHTML='<div class="gm">圖上還沒有節點，請先從左側查詢。</div>';box.style.display='block';return}
+  const ql=q.toLowerCase(),toks=ql.split(/\s+/).filter(Boolean);
+  const hit=gsIndex().filter(x=>toks.every(t=>x.hay.includes(t)));
+  const rank=x=>(x.name.toLowerCase()===ql?0:x.name.toLowerCase().startsWith(ql)||x.ban===q?1:x.name.toLowerCase().includes(ql)?2:3)*10+(x.path.length?1:0);
+  hit.sort((a,b)=>rank(a)-rank(b)||a.name.length-b.name.length);
+  GS.items=hit.slice(0,40);GS.i=0;
+  const mk=s=>{s=esc(s);toks.forEach(t=>{const r=new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');s=s.replace(r,m=>`<mark>${m}</mark>`)});return s};
+  const KN={company:'公司',person:'自然人',addr:'門牌',pol:'受贈對象',stack:'堆疊',group:'集團'};
+  box.innerHTML=`<div class="gh"><span>圖上符合 ${hit.length} 個節點${hit.length>40?'（顯示前 40 個）':''}</span><span>↑↓ 選擇・Enter 前往</span></div>`+
+    (GS.items.map((x,i)=>{const [t,c]=KTAG[x.k];const sub=[KN[x.k],x.ban&&`統編 ${x.ban}`,x.k!=='addr'&&x.addr].filter(Boolean).join('・');
+      return`<div class="gi${i===0?' on':''}" data-i="${i}"><span class="k" style="color:${c}">${t}</span><div><b>${mk(x.name||'（未命名）')}</b><small>${mk(sub)}</small></div>${x.path.length?'<em>在堆疊內</em>':''}</div>`}).join('')||'<div class="gm">圖上沒有符合的節點。可到左側「查詢起點」查詢新的公司、人名或地址。</div>');
+  box.style.display='block';
+  box.querySelectorAll('.gi').forEach(el=>{el.onmousedown=e=>{e.preventDefault();gsGo(GS.items[+el.dataset.i])};el.onmousemove=()=>{GS.i=+el.dataset.i;gsMark()}});
+}
+function gsMark(){$$('#gsug .gi').forEach((el,i)=>el.classList.toggle('on',i===GS.i));const on=$('#gsug .gi.on');if(on)on.scrollIntoView({block:'nearest'})}
+function gsGo(x){
+  if(!x)return;$('#gsug').style.display='none';$('#gs').blur();
+  if(x.path.length){snapshot();x.path.forEach(sid=>{const s=cy.getElementById(sid);if(s.nonempty())unstack(s,true)});regroup();refresh();toast('已展開包含此節點的堆疊')}
+  const n=cy.getElementById(x.id);if(n.empty()){toast('找不到此節點，可能已被刪除');return}
+  cy.elements().removeClass('faded dim');cy.$(':selected').unselect();n.select();
+  const z=Math.max(cy.zoom(),1.1);
+  cy.animate({center:{eles:n},zoom:Math.min(z,2)},{duration:450,easing:'ease-in-out-cubic'});
+  const others=cy.elements().not(n.closedNeighborhood()).not(n.ancestors());others.addClass('faded');
+  setTimeout(()=>others.removeClass('faded'),2200);
+  let b=0;const blink=setInterval(()=>{n.style('underlay-opacity',b%2?.45:.85);n.style('underlay-padding',b%2?4:10);if(++b>5){clearInterval(blink);n.removeStyle('underlay-opacity underlay-padding')}},220);
+  if(n.data('kind')!=='group')showDetail(n);
+}
+$('#gs').addEventListener('input',gsRender);
+$('#gs').addEventListener('focus',gsRender);
+$('#gs').addEventListener('blur',()=>setTimeout(()=>$('#gsug').style.display='none',120));
+$('#gs').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();GS.i=Math.min(GS.i+1,GS.items.length-1);gsMark()}
+  else if(e.key==='ArrowUp'){e.preventDefault();GS.i=Math.max(GS.i-1,0);gsMark()}
+  else if(e.key==='Enter'){e.preventDefault();gsGo(GS.items[GS.i])}
+  else if(e.key==='Escape'){$('#gs').value='';gsRender();$('#gs').blur()}});
+$('#gsx').onclick=()=>{$('#gs').value='';gsRender();$('#gs').focus()};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!help.classList.contains('on')){e.preventDefault();$('#gs').focus()}});
+
 /* ---------- 起點查詢 ---------- */
 function setCase(t){$('#caseName').textContent=t||'尚未查詢'}
-function reset(){if(!opt('append')){snapshot();cy.elements().remove();groups=[];clearDetail()}cy.nodes('.seed').removeClass('seed');$('#results').innerHTML=''}
+function reset(){relayoutPending=false;if(mq.matches){app.classList.remove('showleft');panelState()}if(!opt('append')){snapshot();cy.elements().remove();groups=[];clearDetail()}cy.nodes('.seed').removeClass('seed');$('#results').innerHTML=''}
 async function startCompany(ban,name){
   reset();const {n}=companyStub(ban,name||'','',null);n.addClass('seed');setCase(`${name||''} ${ban}`.trim());refresh();cy.center(n);
-  await autoExpand([n]);setCase(`${n.data('name')||''}（${ban}）`);showDetail(n);setTimeout(()=>{cy.resize();cy.fit(undefined,50)},60);
+  await autoExpand([n]);setCase(`${n.data('name')||''}（${ban}）`);showDetail(n);setTimeout(()=>{cy.resize();smartFit()},60);
 }
 async function startPerson(name){
   reset();const {n}=upsert('P:'+name,{kind:'person',name,label:name},'seed');setCase(`人名：${name}`);refresh();
-  await autoExpand([n]);showDetail(n);setTimeout(()=>{cy.resize();cy.fit(undefined,50)},60);
+  await autoExpand([n]);showDetail(n);setTimeout(()=>{cy.resize();smartFit()},60);
 }
 async function startAddress(addr){
   reset();busy(true,'地址檢索中…');setCase(`地址：${addr}`);let r;
@@ -856,7 +1838,7 @@ async function startAddress(addr){
   if(!r.added.length){warn('此門牌查無登記公司，請確認地址寫法（寫到「號」即可）');refresh();return}
   const d=+opt('depth');
   if(d>1){const o=$('#depth').value;$('#depth').value=String(d-1);await autoExpand(r.added);$('#depth').value=o}else{regroup();runLayout();refresh()}
-  showDetail(r.an);setTimeout(()=>{cy.resize();cy.fit(undefined,50)},60);
+  showDetail(r.an);setTimeout(()=>{cy.resize();smartFit()},60);
 }
 async function doSearch(){
   hideSug();const q=clean($('#q').value);if(!q||busyFlag)return;
@@ -939,13 +1921,17 @@ $$('[data-ex]').forEach(b=>b.onclick=()=>{$$('#mode button')[0].click();$('#q').
 
 function refresh(){
   const C=cy.nodes('[kind="company"]');
-  C.forEach(n=>n.toggleClass('investor',n.outgoers('edge[kind="corp"]').length>0));
+  C.forEach(n=>n.toggleClass('investor',n.outgoers('edge[kind="corp"]').filter(e=>!e.data('former')).length>0));
+  cy.nodes('[kind="person"]').forEach(n=>{const es=n.connectedEdges('[kind="role"]');n.toggleClass('former',es.length>0&&es.every(e=>e.data('former')))});
+  C.forEach(n=>{const b=n.data('ban');if(b&&PCC.has(b))n.data('pcc',pccSum(PCC.get(b)))});
+  cy.nodes('[kind="company"],[kind="person"]').forEach(n=>{const o=n.data('kind')==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));if(o)n.data('pd',pdSum(o))});
+  paintAll();queuePcc();queuePd();pccKpi();pdKpi();
   $('#kC').textContent=C.length;$('#kP').textContent=cy.nodes('[kind="person"]').length;$('#kA').textContent=cy.nodes('[kind="addr"]').length;
   $('#kE').textContent=cy.edges().length;$('#kG').textContent=groups.length;$('#kX').innerHTML=`${C.filter('.inactive').length}<small>家</small>`;
-  $('#tG').textContent=groups.length;$('#tC').textContent=C.length;
+  $('#tG').textContent=groups.length;$('#tC').textContent=cy.nodes().not('[kind="group"]').length;
   $('#empty').style.display=cy.nodes().length?'none':'grid';
   if(!$('#bLbl').classList.contains('on'))cy.edges().addClass('nolbl');
-  if($('#p-groups').classList.contains('on'))renderGroups();if($('#p-table').classList.contains('on'))renderTable();
+  if($('#p-groups').classList.contains('on'))renderGroups();if($('#p-table').classList.contains('on'))renderTable();if($('#p-pcc').classList.contains('on'))renderPcc();if($('#p-pd').classList.contains('on'))renderPd();
   srcLine();
 }
 
@@ -956,25 +1942,26 @@ const fname=(ext,suf='')=>`公司關聯圖_${String(seedName()).replace(/[\\/:*?
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function composite(){
   if(!cy.nodes().length)throw new Error('圖上沒有節點');
-  const t=opt('expTheme'),T=TH[t],s=+opt('expScale');cy.elements().removeClass('faded');cy.$(':selected').unselect();
-  if(t==='dark')cy.style().fromJson(style('dark')).update();
-  let uri;try{uri=cy.png({full:true,scale:s,bg:T.bg,maxWidth:14000,maxHeight:14000})}finally{if(t==='dark')cy.style().fromJson(style('light')).update();if(!$('#bLbl').classList.contains('on'))cy.edges().addClass('nolbl')}
+  const t='light',bb0=cy.elements().boundingBox(),want=+opt('expScale');
+  const s=Math.max(.35,Math.min(want,Math.sqrt(48e6/Math.max(1,bb0.w*bb0.h)),11000/Math.max(1,bb0.w),11000/Math.max(1,bb0.h)));
+  if(s<want-.01)toast(`圖面較大，解析度自動調整為 ${s.toFixed(2)}×`);cy.elements().removeClass('faded');cy.$(':selected').unselect();
+  cy.elements().removeClass('dim');const uri=cy.png({full:true,scale:s,bg:'#ffffff'});
   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=uri});
   const u=s,head=86*u,foot=60*u,px=28*u,W=Math.max(img.width+px*2,1280*u),H=img.height+head+foot+20*u;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const dark=t==='dark',ink=dark?'#e6ebf2':'#111827',mute=dark?'#8b97a8':'#5b6476';
-  g.fillStyle=T.bg;g.fillRect(0,0,W,H);
-  const hg=g.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#0b1a42');hg.addColorStop(.55,'#132c6e');hg.addColorStop(1,'#1d4ed8');g.fillStyle=hg;g.fillRect(0,0,W,52*u);
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+  const hg=g.createLinearGradient(0,0,W,0);hg.addColorStop(0,'#08112a');hg.addColorStop(.6,'#0f2049');hg.addColorStop(1,'#13244a');g.fillStyle=hg;g.fillRect(0,0,W,52*u);g.fillStyle='#d6b56b';g.fillRect(0,52*u,W,2*u);
   g.fillStyle='#fff';g.textBaseline='middle';g.font=`700 ${19*u}px ${FONT}`;g.fillText(`公司關聯圖譜｜${$('#caseName').textContent}`,px,26*u);
-  g.font=`${12*u}px ${FONT}`;g.textAlign='right';g.fillText(`產出時間 ${nowStr()}`,W-px,26*u);g.textAlign='left';
+  g.font=`${12*u}px ${FONT}`;g.textAlign='right';g.fillText(`產出時間 ${nowStr()}｜v${VERSION}`,W-px,26*u);g.textAlign='left';
   g.fillStyle=mute;g.font=`${12*u}px ${FONT}`;
-  g.fillText(`公司 ${$('#kC').textContent}｜自然人 ${$('#kP').textContent}｜門牌 ${$('#kA').textContent}｜關係 ${$('#kE').textContent}｜集團 ${groups.length}｜非核准設立 ${cy.nodes('.inactive').length}　　${$('#srcLine').textContent}`,px,70*u);
+  g.fillText(`政治獻金 ${wan(pdRows().reduce((a,r)=>a+r.amt,0))}元｜採購案件 ${pccRows().length}｜公司 ${$('#kC').textContent}｜自然人 ${$('#kP').textContent}｜門牌 ${$('#kA').textContent}｜關係 ${$('#kE').textContent}｜集團 ${groups.length}｜非核准設立 ${cy.nodes('.inactive').length}　　${$('#srcLine').textContent}`,px,70*u);
   g.drawImage(img,(W-img.width)/2,head+10*u);
-  g.fillStyle=dark?'#131c2e':'#f1f5ff';g.fillRect(0,H-foot,W,foot);
-  g.fillStyle=ink;g.font=`${11*u}px ${FONT}`;
-  g.fillText('圖例：方框＝公司（實底為查詢起點、紅色為非核准設立、紫色為投資法人、虛線為尚未展開）｜綠色圓點＝自然人（依姓名合併）｜橙色菱形＝登記門牌｜紫色箭頭＝法人董監事｜橙色虛線＝登記於該門牌（線上標示樓層）｜虛線色框＝集團線索',px,H-foot+20*u);
-  g.fillStyle=dark?'#ff8a8a':'#b91c1c';g.fillText('注意：董監事資料無身分證字號，姓名相同不代表同一人；同址不等於同一集團。本圖為篩選線索，須另行調閱登記卷宗查證。',px,H-foot+41*u);
-  g.fillStyle=mute;g.textAlign='right';g.fillText(`公司關聯圖譜 v${VERSION}`,W-px,H-foot+41*u);g.textAlign='left';
+  g.fillStyle='#08112a';g.fillRect(0,H-foot,W,foot);g.fillStyle='#d6b56b';g.fillRect(0,H-foot,W,2*u);
+  g.fillStyle='#e6ebf2';g.font=`${11*u}px ${FONT}`;
+  g.fillText('圖例：方框＝公司（實底為查詢起點、紅色為非核准設立、紫色為投資法人、虛線為尚未展開）｜綠色圓點＝自然人（依姓名合併）｜橙色菱形＝登記門牌｜紫色箭頭＝法人董監事｜橙色虛線＝登記於該門牌（標示樓層）｜灰色虛線＝曾任董監事｜金色標籤＝採購案件數｜紅色標籤與紅線＝政治獻金｜紅色方塊＝受贈政治人物｜疊卡＝堆疊｜色框＝集團線索',px,H-foot+20*u);
+  g.fillStyle='#ff8a8a';g.fillText('注意：董監事資料無身分證字號，姓名相同不代表同一人；同址不等於同一集團。本圖為篩選線索，使用者須自行進一步查詢確認。',px,H-foot+41*u);
+  g.fillStyle='#f2d896';g.textAlign='right';g.fillText(`公司關聯圖譜 v${VERSION}｜建置 ${BUILD}`,W-px,H-foot+41*u);g.textAlign='left';
   return cv;
 }
 const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -985,8 +1972,9 @@ async function doExport(x){
   try{
     if(x==='png'||x==='jpg'||x==='pdf'){
       busy(true,'產生圖檔中…');const cv=await composite();busy(false);
-      if(x==='png')cv.toBlob(b=>download(b,fname('png')),'image/png');
-      else if(x==='jpg')cv.toBlob(b=>download(b,fname('jpg')),'image/jpeg',.93);
+      const save=(b,n)=>b?download(b,n):warn('圖面過大，瀏覽器無法產生圖檔；請先刪除部分節點，或把解析度調為 1×');
+      if(x==='png')cv.toBlob(b=>save(b,fname('png')),'image/png');
+      else if(x==='jpg')cv.toBlob(b=>save(b,fname('jpg')),'image/jpeg',.93);
       else{const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:cv.width>=cv.height?'l':'p',unit:'px',format:[cv.width,cv.height],hotfixes:['px_scaling'],compress:true});pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,cv.width,cv.height);pdf.save(fname('pdf'))}
     }else if(x==='nodes'){
       const rows=[['類型','名稱','統一編號','集團','登記狀態','登記地址','代表人','資本總額','已展開','資料來源']];
@@ -996,6 +1984,14 @@ async function doExport(x){
       const rows=[['關係類型','起點','起點統編','終點','終點統編','職稱／說明','所代表法人','持有股份','登記地址','資料來源']];
       cy.edges().forEach(e=>{const s=e.source(),t=e.target();(e.data('raws')||[{}]).forEach(r=>rows.push([{role:'董監事職務',corp:'法人董監事',addr:'登記門牌'}[e.data('kind')],elName(s),s.data('ban')||'',elName(t),t.data('ban')||'',r['職稱']||r['比對']||e.data('label'),r['所代表法人']||r['法人董監事']||'',r['持有股份']||'',r['登記地址']||'',r['來源']||'']))});
       download(csvBlob(rows),fname('csv','_關係明細'));
+    }else if(x==='pcc'){
+      const rows=[['日期','公司','統一編號','標案名稱','標案案號','機關','臺北市機關','公告類型','標的分類','角色','總決標金額','預算金額','公告則數','原始公告網址']];
+      pccRows().sort((a,b)=>a.date<b.date?1:-1).forEach(r=>rows.push([r.date,r.comp,r.ban,r.title,r.job,r.unit,r.tp?'是':'否',r.type,r.cat,r.role,r.award??'',r.budget??'',r.ann,r.url]));
+      if(rows.length<2)return warn('目前沒有採購案件資料');download(csvBlob(rows),fname('csv','_採購案件'));
+    }else if(x==='pd'){
+      const rows=[['日期（民國）','日期（西元）','捐贈人','類型','統一編號／身分證前三碼','受贈對象','選舉','金額']];
+      pdRows().sort((a,b)=>a.ad<b.ad?1:-1).forEach(r=>rows.push([r.roc,r.ad,r.donor,r.dtype,r.id,r.to,r.elec,r.amt]));
+      if(rows.length<2)return warn('目前沒有政治獻金資料');download(csvBlob(rows),fname('csv','_政治獻金'));
     }else if(x==='json'){
       download(new Blob([JSON.stringify({app:'公司關聯圖譜',version:VERSION,saved:nowStr(),case:$('#caseName').textContent,source:$('#srcLine').textContent,elements:cy.elements().jsons()})],{type:'application/json'}),fname('json'));
     }else if(x==='load')$('#fJson').click();
@@ -1005,6 +2001,29 @@ $('#bExp').onclick=e=>{e.stopPropagation();$('#mExp').classList.toggle('open')};
 $$('#mExp [data-x]').forEach(b=>b.onclick=()=>doExport(b.dataset.x));
 $('#fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.elements))throw new Error('格式不符');snapshot();restore(j.elements);setCase(j.case||'');cy.fit(undefined,50);toast(`已開啟圖檔（儲存於 ${j.saved||'未知'}）`)}catch(err){warn('開啟失敗：'+err.message)}e.target.value=''};
 
+
+/* ---------- 面板收合 ---------- */
+const app=$('#app'),mq=matchMedia('(max-width:1000px)');
+function panelState(){const m=mq.matches;
+  $('#tLeft').classList.toggle('on',m?app.classList.contains('showleft'):!app.classList.contains('noleft'));
+  $('#tRight').classList.toggle('on',m?app.classList.contains('showright'):!app.classList.contains('noright'));
+  $('#tFocus').classList.toggle('on',app.classList.contains('focus'));
+  $('#scrim').style.display=m&&(app.classList.contains('showleft')||app.classList.contains('showright'))?'block':'none';
+  setTimeout(()=>cy.resize(),240)}
+function togglePanel(side,force){const m=mq.matches;
+  if(m){const c='show'+side;const on=force??!app.classList.contains(c);app.classList.remove('showleft','showright');app.classList.toggle(c,on)}
+  else{const c='no'+side;const on=force??app.classList.contains(c);app.classList.toggle(c,!on);app.classList.remove('focus');LS.set('panel.'+side,on)}
+  panelState()}
+$('#tLeft').onclick=()=>togglePanel('left');
+$('#tRight').onclick=()=>togglePanel('right');
+$('#tFocus').onclick=()=>{const on=!app.classList.contains('focus');
+  if(mq.matches){app.classList.remove('showleft','showright');app.classList.toggle('focus',on)}
+  else{app.classList.toggle('focus',on);app.classList.toggle('noleft',on||!LS.get('panel.left',true));app.classList.toggle('noright',on||!LS.get('panel.right',true))}
+  panelState();setTimeout(()=>cy.fit(undefined,50),260)};
+$('#scrim').onclick=()=>{app.classList.remove('showleft','showright');panelState()};
+mq.addEventListener('change',()=>{app.classList.remove('showleft','showright');panelState()});
+if(!LS.get('panel.left',true))app.classList.add('noleft');if(!LS.get('panel.right',true))app.classList.add('noright');
+panelState();
 if(!opt('proxy'))$('#apiState').textContent='未設定，僅使用 g0v 資料';
 refresh();
 }
