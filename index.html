@@ -538,6 +538,11 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 .dd.re{width:340px}.dd.re button{display:block;text-align:left;height:auto;padding:9px 12px;white-space:normal;line-height:1.45}
 .dd.re button b{display:block;font-size:13.5px;color:var(--ink)}.dd.re button small{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
 .dd.re button:hover b{color:var(--gold2)}
+.dfl{display:inline-block;margin:1px 4px 1px 0;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:#ffd0d6;border:1px solid #ff8fa366;background:#ff8fa31a;white-space:nowrap}
+.dfl.hot{color:#fff;background:#e5484d;border-color:#e5484d}
+table.ptab.dcl td{vertical-align:top}table.ptab.dcl a.jump{color:var(--ink);cursor:pointer;text-decoration:underline dotted #ff8fa3;font-weight:600}
+table.ptab.dcl a.jump:hover{color:var(--gold2)}
+.chipset button.cl{border-color:#ff8fa3;color:#ffb4c0}.chipset button.cl.on{background:#e5484d;color:#fff;border-color:#e5484d}
 </style>
 </head>
 <body>
@@ -595,6 +600,9 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
     <label class="tg">在圖上顯示受贈政治人物／政黨<input type="checkbox" id="pdShow" checked></label>
     <label class="f" for="pdTop">每位捐贈者最多顯示受贈對象</label>
     <select id="pdTop"><option value="5">5 位</option><option value="10" selected>10 位</option><option value="20">20 位</option><option value="999">全部</option></select>
+    <label class="tg" title="同一受贈對象收到圖上 2 位以上彼此相關（同集團、同址同棟、共同董監事、董監事與其公司）的捐贈者捐款時，標示為群聚捐獻">群聚捐獻比對<input type="checkbox" id="pdCl" checked></label>
+    <label class="f" for="pdWin">日期集中的認定區間</label>
+    <select id="pdWin"><option value="3">3 天內</option><option value="7" selected>7 天內</option><option value="14">14 天內</option><option value="30">30 天內</option><option value="90">90 天內</option></select>
     <p class="note">個人捐贈以姓名比對，同名者以身分證前三碼區分，仍可能不是同一人。</p>
   </div>
   <div class="sec">
@@ -670,7 +678,7 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
       <div class="dd fx">
         <div class="t">依地址</div><button data-s="addrSame">同址公司各成一疊（同樓層）</button><button data-s="addrBld">同棟公司各成一疊（同門牌）</button>
         <hr><div class="t">依關係</div><button data-s="groups">每個集團各成一疊</button><button data-s="leaves">各節點的末端節點</button><button data-s="sel">目前選取的節點</button>
-        <hr><div class="t">依類型</div><button data-s="persons">全部自然人</button><button data-s="formers">只有曾任職務的自然人</button><button data-s="addrs">全部登記門牌</button><button data-s="pols">全部受贈政治人物／政黨</button>
+        <hr><div class="t">依類型</div><button data-s="persons">全部自然人</button><button data-s="formers">只有曾任職務的自然人</button><button data-s="addrs">全部登記門牌</button><button data-s="noDcl">非群聚捐獻的受贈對象（凸顯群聚）</button><button data-s="pols">全部受贈政治人物／政黨</button>
         <hr><div class="t">依查詢結果</div><button data-s="dead">非核准設立的公司</button><button data-s="unexp">尚未展開的公司</button><button data-s="won">有得標紀錄的公司</button><button data-s="noPcc">查無採購案件的公司</button><button data-s="donor">有政治獻金紀錄的公司與人物</button><button data-s="noPd">查無政治獻金的公司</button>
         <hr><button data-s="unstackAll">展開全部堆疊</button><button data-help="h-tidy">堆疊怎麼用？</button>
       </div></div>
@@ -791,6 +799,7 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 <tr><td>頭像外圈金色點線、左下「同」字，名字後加「（同名）」</td><td>同名但無法確認是同一人：這些同名者相連的公司之間，沒有共同登記地址、共同董監事或法人董監事關係，因此分開顯示，彼此以金色點線「同名・未確認同一人」相連</td></tr>
 <tr><td>橙色圖釘</td><td>登記門牌</td></tr>
 <tr><td>紅色方塊（政黨紫色）</td><td>受贈政治人物或政黨</td></tr>
+<tr><td>受贈方塊外圈紅框、右上「群」，紅線加粗發光</td><td>群聚捐獻：此受贈對象收到圖上 2 位以上彼此相關的捐贈者捐款</td></tr>
 <tr><td>卡片上的金色／紅色標籤</td><td>採購案件數／政治獻金總額</td></tr>
 <tr><td>青綠實線</td><td>現任董監事職務</td></tr>
 <tr><td>淺灰色粗虛線、線上灰底標籤「曾任董事（至 2023/05）」</td><td>曾任董監事，標示職稱與卸任時間</td></tr>
@@ -821,6 +830,12 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 <section id="h-pcc" data-t="採購與政治獻金"><h3>採購資訊與政治獻金</h3>
 <p><b>採購分頁</b>：案件數、得標件數、得標之總決標金額合計、臺北市機關件數；各欄可點標題排序，可篩選「全部／僅得標／臺北市機關」。「公告」開啟政府電子採購網原始公告，「檢視」開啟該標案的完整公告歷程。</p>
 <p><b>獻金分頁</b>：捐贈筆數、總額、捐贈者數、受贈對象數；各欄可排序，可篩選「全部／公司／個人」。「資料檔」開啟該捐贈者的監察院資料彙整檔，點受贈對象可看其全部捐贈者。</p>
+<p><b>群聚捐獻</b>：同一位受贈對象，收到圖上 2 位以上「彼此相關」的捐贈者捐款，就列為一組群聚。彼此相關指：同一集團框、同址或同棟、有共同董監事、法人董監事，或某人是某捐贈公司的董監事；兩位個人則看是否同為某公司董監事。加重指標有兩項：<b>日期集中</b>（多位在設定天數內捐贈，預設 7 天，可在左側「政治獻金」區調整）與<b>金額相同</b>。</p>
+<ul><li>圖上：受贈方塊外圈紅框、右上角「群」，相關捐贈者的紅線加粗發光。</li>
+<li>獻金分頁：點「群聚捐獻」按鈕，列出每一組的受贈對象、相關捐贈者、關係依據、捐贈期間、加重指標與合計；點捐贈者名稱可跳到該節點。</li>
+<li>堆疊 ▾ →「非群聚捐獻的受贈對象」：把其他受贈對象收起來，只留群聚的。</li>
+<li>下載的政治獻金清單 CSV 多一欄「群聚捐獻編號」。</li></ul>
+<p class="tip">群聚捐獻只是態樣線索：同一家族或同一集團依法捐贈也會符合；個人捐贈者以姓名比對，可能不是同一人。請使用者自行到原始資料進一步查詢確認。</p>
 <p>受贈政治人物與政黨會成為節點，捐贈者拉紅色箭頭過去；滑鼠停在紅線上看明細。個人捐贈旁標示身分證前三碼，有多位同名捐贈人時加註 ⚠。</p></section>
 <section id="h-tidy" data-t="整理圖面"><h3>整理圖面：拉開、堆疊、刪除</h3>
 <ul><li><b>一鍵拉開</b>：間距依緊密 → 標準 → 寬鬆 → 極寬加大並重新排版，自動消除重疊。</li>
@@ -887,7 +902,7 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.13.0',BUILD='2026-12-04';
+const VERSION='1.14.0',BUILD='2026-12-04';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1146,12 +1161,12 @@ function polSvg(n){
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${party?'#7e22ce':'#be123c'}"/><stop offset="1" stop-color="${party?'#a855f7':'#f43f5e'}"/></linearGradient>
 <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0f172a" flood-opacity=".25"/></filter></defs>
 <rect x="6" y="5" width="32" height="32" rx="9" fill="url(#g)" stroke="#fff" stroke-width="2.4" filter="url(#sh)"/>
-<text x="22" y="26" text-anchor="middle" font-family='${SF}' font-size="14" font-weight="700" fill="#fff">${X(ini)}</text></svg>`;
+<text x="22" y="26" text-anchor="middle" font-family='${SF}' font-size="14" font-weight="700" fill="#fff">${X(ini)}</text>${n.hasClass('dcl')?`<circle cx="22" cy="21" r="20.5" fill="none" stroke="#ff2e63" stroke-width="2"/><rect x="25" y="0" width="19" height="14" rx="4" fill="#ff2e63" stroke="#fff" stroke-width="1.2"/><text x="34.5" y="10.5" text-anchor="middle" font-family='${SF}' font-size="9.5" font-weight="700" fill="#fff">群</text>`:''}</svg>`;
   return{img:svgUri(svg),w:S,h:S};
 }
 function paint(n){
   const k=n.data('kind');if(k==='group')return;
-  const sig=[k,n.data('name'),n.data('ban'),n.data('status'),!!n.data('done'),n.hasClass('seed'),n.hasClass('inactive'),n.hasClass('investor'),n.hasClass('unres'),n.hasClass('former'),n.hasClass('fpart'),n.hasClass('homo'),n.data('label'),JSON.stringify(n.data('pcc')||''),JSON.stringify(n.data('pd')||''),n.data('count')].join('|');
+  const sig=[k,n.data('name'),n.data('ban'),n.data('status'),!!n.data('done'),n.hasClass('seed'),n.hasClass('inactive'),n.hasClass('investor'),n.hasClass('unres'),n.hasClass('former'),n.hasClass('fpart'),n.hasClass('homo'),n.hasClass('dcl'),n.data('label'),JSON.stringify(n.data('pcc')||''),JSON.stringify(n.data('pd')||''),n.data('count')].join('|');
   if(n.data('sig')===sig)return;
   const r=k==='company'?cardSvg(n):k==='person'?personSvg(n):k==='stack'?stackSvg(n):k==='pol'?polSvg(n):addrSvg(n);
   n.data({sig,img:r.img,w:r.w,h:r.h});
@@ -1172,6 +1187,7 @@ const STYLE=[
   {selector:'edge[kind="stack"]',style:{'line-color':'#94a3b8',width:2.2,'line-style':'solid',color:'#475569','text-border-color':'#cbd5e1'}},
   {selector:'node[kind="pol"]',style:{color:'#9f1239'}},
   {selector:'edge[kind="don"]',style:{'line-color':'#f43f5e',width:'data(w)','target-arrow-shape':'triangle','target-arrow-color':'#f43f5e','arrow-scale':.9,color:'#9f1239','text-border-color':'#fecdd3','line-opacity':.8}},
+  {selector:'edge[kind="don"].dcl',style:{'line-color':'#ff2e63','target-arrow-color':'#ff2e63','line-opacity':1,'underlay-color':'#ff2e63','underlay-opacity':.28,'underlay-padding':5,color:'#fff','text-background-color':'#e11d48','text-border-color':'#fecdd3','font-weight':700}},
   {selector:'edge.nolbl',style:{label:''}},
   {selector:'node:selected',style:{'underlay-color':'#f59e0b','underlay-opacity':.45,'underlay-padding':4}},
   {selector:'node[kind="group"]:selected',style:{'underlay-opacity':0,'border-width':3,'border-color':'#f2d896','border-opacity':1}},
@@ -1557,6 +1573,7 @@ function showDetail(el){
   if(k==='company')h+=`<div class="acts">${el.data('ban')?btn('dir',el.data('done')?'重新查詢':'展開董監事',!el.data('done'))+btn('addr','同址／同棟')+btn('seed','設為起點'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='person')h+=`<div class="acts">${btn('person',el.data('done')?'重新反查':'反查其他公司',!el.data('done'))}${el.data('found')>(el.data('total')||0)||el.data('total')>CAP()?btn('personAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div><div class="alert">以姓名比對，未經身分驗證，可能包含同名不同人。請以登記卷宗或其他資料確認。</div>`;
   if(k==='pol')h+=`<div class="acts">${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='pol'){const cl=dclOf(el.id());if(cl.length)h+=`<div class="alert" style="background:#e5484d22;border-color:#ff5c7a88;color:#ffd0d6"><b>⚑ 群聚捐獻 ${cl.length} 組</b><br>此受贈對象收到圖上彼此相關的多位捐贈者捐款。這只是態樣線索，請自行進一步查詢確認。</div>`+cl.map(c=>`<div class="blk"><h4>群聚 #${c.no}<span>${c.donors.length} 位・${c.total.toLocaleString('zh-TW')} 元</span></h4><div class="list">${c.donors.map(d=>`<a data-id="${esc(d.id)}">${esc(d.name)}<small>${d.kind==='company'?'公司':'個人'}</small></a>`).join('')}</div><p style="margin:8px 0 2px;font-size:12px;color:var(--ink2)">關係依據：${esc(c.reasons.join('；'))}</p><p style="margin:2px 0;font-size:12px;color:var(--ink2)">捐贈期間：${esc(roc(c.from))}${c.till!==c.from?' ～ '+esc(roc(c.till)):''}</p><div style="margin-top:4px">${dclFlags(c)}</div></div>`).join('')}
   if(k==='group')h+=`<div class="acts">${btn('stackGroup','堆疊此集團')}${btn('delGroup','刪除此集團全部節點')}</div>`;
   if(k==='addr')h+=`<div class="acts">${btn('stackAddrSame','堆疊同址公司')}${btn('stackAddrBld','堆疊同棟公司')}${el.data('scope')==='same'&&el.data('bldOnly')>0?btn('addrBld',`加入同棟其他樓層（${el.data('bldOnly')} 家）`,true):''}${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='stack')h+=`<div class="acts">${btn('unstack','展開堆疊',true)}${btn('del','刪除')}</div>`+`<div class="blk"><h4>堆疊成員<span>${(el.data('saved')||[]).filter(j=>j.group==='nodes').length}</span></h4><div class="list">`+(el.data('saved')||[]).filter(j=>j.group==='nodes').map(j=>`<a><span>${esc(j.data.name||j.data.label)}</span><small>${esc({company:'公司',person:'自然人',addr:'門牌',stack:'堆疊'}[j.data.kind]||'')}</small></a>`).join('')+'</div></div>';
@@ -1762,12 +1779,14 @@ function renderPd(){
   const K=dSort.k;rows.sort((a,b)=>{const x=a[K],y=b[K];if(K==='amt')return(x-y)*dSort.d;return(String(x)>String(y)?1:String(x)<String(y)?-1:0)*dSort.d});
   const th=(k,t)=>`<th data-k="${k}">${t}${dSort.k===k?(dSort.d>0?' ▲':' ▼'):''}</th>`;
   const total=all.reduce((a,r)=>a+r.amt,0);
-  p.innerHTML=`<div class="psum"><div><span>捐贈筆數</span><b>${all.length.toLocaleString()}</b></div><div><span>捐贈總額</span><b style="color:#be123c">${total.toLocaleString('zh-TW')}</b></div><div><span>捐贈者（圖上）</span><b>${new Set(all.map(r=>r.nid)).size}</b></div><div><span>受贈對象</span><b>${new Set(all.map(r=>r.to)).size}</b></div></div>
-  <div class="pst" style="background:#fff1f2;border-color:#fecdd3">已查 ${st.ok||0} 筆捐贈者${st.loading?`，查詢中 ${st.loading}`:''}${st.err?`，<b style="color:#b91c1c">失敗 ${st.err}</b>　<a id="dRun" style="color:#be123c;cursor:pointer;font-weight:700">重試</a>`:''}　個人以姓名比對，標示 ⚠ 者有多位同名捐贈人</div>
-  <div class="pbar"><input type="text" id="dq" placeholder="篩選捐贈人、受贈對象、選舉" value="${esc(dFilter)}"><div class="chipset">${[['all','全部'],['biz','公司'],['ind','個人']].map(([v,t])=>`<button data-m="${v}" class="${dMode===v?'on':''}">${t}</button>`).join('')}</div></div>
+  p.innerHTML=`<div class="psum"><div><span>捐贈筆數</span><b>${all.length.toLocaleString()}</b></div><div><span>捐贈總額</span><b style="color:#be123c">${total.toLocaleString('zh-TW')}</b></div><div><span>捐贈者（圖上）</span><b>${new Set(all.map(r=>r.nid)).size}</b></div><div><span>受贈對象</span><b>${new Set(all.map(r=>r.to)).size}</b></div><div><span>群聚捐獻</span><b style="color:#ff5c7a">${DCL.length} 組</b></div></div>
+  <div class="pst" style="background:#e5484d1a;border-color:#ff8fa355;color:#ffd0d6">已查 ${st.ok||0} 筆捐贈者${st.loading?`，查詢中 ${st.loading}`:''}${st.err?`，<b style="color:#b91c1c">失敗 ${st.err}</b>　<a id="dRun" style="color:#be123c;cursor:pointer;font-weight:700">重試</a>`:''}　個人以姓名比對，標示 ⚠ 者有多位同名捐贈人</div>
+  <div class="pbar"><input type="text" id="dq" placeholder="篩選捐贈人、受贈對象、選舉" value="${esc(dFilter)}"><div class="chipset">${[['all','全部'],['biz','公司'],['ind','個人'],['cl',`群聚捐獻 ${DCL.length}`]].map(([v,t])=>`<button data-m="${v}" class="${v==='cl'?'cl ':''}${dMode===v?'on':''}">${t}</button>`).join('')}</div></div>
   <div class="ptw"><table class="ptab rose"><thead><tr>${th('ad','日期')}${th('donor','捐贈人')}${th('dtype','類型')}${th('to','受贈對象')}${th('elec','選舉')}${th('amt','金額')}<th>來源</th></tr></thead><tbody>`+
   (rows.slice(0,800).map(r=>`<tr data-id="${esc(r.nid)}"><td class="d">${esc(r.roc)}</td><td>${esc(r.donor)}${r.dtype==='個人'?` <small style="color:var(--mute)">${esc(r.id)}${r.multi?' ⚠':''}</small>`:''}</td><td><span class="role ${r.dtype==='公司'?'b':'o'}">${r.dtype}</span></td><td><a class="ext" style="font-size:12px;font-weight:700;color:#9f1239" href="${esc(U.pdCand(r.to))}" target="_blank" rel="noopener" title="此受贈對象的全部捐贈者">${esc(r.to)}</a></td><td>${esc(r.elec)}</td><td class="n">${r.amt.toLocaleString('zh-TW')}</td><td><a class="ext" href="${esc(r.dtype==='公司'?U.pdBiz(r.id):U.pdInd(r.key||''))}" target="_blank" rel="noopener">資料檔 ↗</a></td></tr>`).join('')||`<tr><td colspan="7" style="color:var(--mute);padding:16px">${st.loading?'查詢中…':'圖上的公司與人物查無政治獻金紀錄'}</td></tr>`)+
   `</tbody></table></div>${rows.length>800?`<div class="blank">共 ${rows.length} 筆，畫面顯示前 800 筆；完整清單請從「下載 → 政治獻金清單 CSV」取得。</div>`:''}<div class="note" style="padding:8px 12px 16px">資料來源：監察院政治獻金公開查閱平臺之擬參選人、政黨收入明細，由江明宗（kiang/ardata.cy.gov.tw）彙整；實際數值以監察院最新公告為準。個人捐贈以姓名及身分證前三碼比對，未必為同一人。<a href="${U.ardata}" target="_blank" rel="noopener" style="color:var(--brand);margin-left:6px">監察院查閱平臺 ↗</a><a data-help="h-pcc" style="color:var(--brand);cursor:pointer;margin-left:6px">說明</a></div>`;
+  if(dMode==='cl'){const t=p.querySelector('.ptw');const nx=t.nextElementSibling;if(nx&&nx.classList.contains('blank'))nx.remove();const w=document.createElement('div');w.innerHTML=dclTable();t.replaceWith(...w.childNodes);const q0=$('#dq');if(q0)q0.closest('.pbar').querySelector('input').style.display='none';bindJump(p)}
+  p.querySelectorAll('a.jump').forEach(a=>a.onclick=e=>{e.stopPropagation();const n=cy.getElementById(a.dataset.j);if(n.empty())return;cy.$(':selected').unselect();n.select();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),.9),duration:280});showDetail(n)});
   const q=$('#dq');q.oninput=()=>{dFilter=q.value.trim();renderPd();const n=$('#dq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
   p.querySelectorAll('.chipset button').forEach(b=>b.onclick=()=>{dMode=b.dataset.m;renderPd()});
   p.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;dSort=dSort.k===k?{k,d:-dSort.d}:{k,d:['ad','amt'].includes(k)?-1:1};renderPd()});
@@ -1778,7 +1797,7 @@ function renderPd(){
 function pdTip(n){
   const k=n.data('kind');
   if(k==='pol'){const es=n.connectedEdges('[kind="don"]');if(!es.length)return'';const tot=es.reduce((a,e)=>a+(e.data('raws')[0]?parseInt(String(e.data('raws')[0]['捐贈合計']).replace(/\D/g,''))||0:0),0);
-    return`<div class="sep" style="color:#fda4af">來自圖上的政治獻金</div><table>${kv({'捐贈者':es.length+' 位','合計':tot.toLocaleString('zh-TW')+' 元'})}</table>`}
+    const cl=dclOf(n.id());return`<div class="sep" style="color:#fda4af">來自圖上的政治獻金</div><table>${kv({'捐贈者':es.length+' 位','合計':tot.toLocaleString('zh-TW')+' 元'})}</table>`+(cl.length?`<div class="sep" style="color:#ff5c7a">⚑ 群聚捐獻 ${cl.length} 組</div>`+cl.map(c=>`<div style="margin:2px 0">#${c.no} ${c.donors.map(d=>esc(d.name)).join('、')}<br><small style="color:#cbd5e1">${esc(c.reasons.join('；'))}${c.dense?`；${c.dense} 位於 ${opt('pdWin')} 天內捐贈`:''}</small></div>`).join(''):'')}
   if(k!=='company'&&k!=='person')return'';
   const o=k==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));if(!o)return'';
   if(o.st==='loading')return'<div class="sep" style="color:#fda4af">政治獻金</div><div>查詢中…</div>';
@@ -1847,6 +1866,7 @@ const STACKS={
   formers:['曾任董監事',()=>one(cy.nodes('[kind="person"].former'),'只有曾任職務的自然人')],
   addrs:['登記門牌',()=>one(cy.nodes('[kind="addr"]').not('.seed'),'登記門牌')],
   pols:['受贈對象',()=>one(cy.nodes('[kind="pol"]'),'受贈政治人物／政黨')],
+  noDcl:['非群聚的受贈對象',()=>one(cy.nodes('[kind="pol"]').not('.dcl'),'非群聚捐獻的受贈對象')],
   dead:['非核准設立',()=>one(cy.nodes('[kind="company"].inactive').not('.seed'),'非核准設立公司')],
   unexp:['尚未展開',()=>one(cy.nodes('[kind="company"]').filter(n=>!n.data('done')&&!n.hasClass('seed')),'尚未展開的公司')],
   won:['有得標紀錄',()=>one(cy.nodes('[kind="company"]').filter(n=>{const o=pccOf(n);return o&&o.st==='ok'&&o.recs.some(r=>r.role==='得標')}).not('.seed'),'有得標紀錄的公司')],
@@ -2038,10 +2058,10 @@ const EFF={
 };
 const SETEFF={depth:'rebuild',cap:'rebuild',maxn:'rebuild',autoPerson:'rebuild',autoAddr:'rebuild',withMgr:'rebuild',showFormer:'rebuild',addrScope:'rebuild',
   autoPcc:'fetch',pccMax:'fetch',autoPd:'fetch',pdPerson:'fetch',
-  pdShow:'live',pdTop:'live',gHomo:'live',gOn:'live',gDir:'live',gCorp:'live',gAddr:'live',gBld:'live',gFormer:'live',addrMax:'live'};
+  pdShow:'live',pdTop:'live',pdCl:'live',pdWin:'live',gHomo:'live',gOn:'live',gDir:'live',gCorp:'live',gAddr:'live',gBld:'live',gFormer:'live',addrMax:'live'};
 const SETNAME={depth:'層數',cap:'單點上限',maxn:'全圖上限',autoPerson:'以董監事姓名反查其他公司',autoAddr:'比對同地址的公司',withMgr:'展開時包含經理人',showFormer:'顯示歷年（曾任）董監事',addrScope:'地址比對範圍',
   autoPcc:'自動查詢採購案件',pccMax:'每家公司最多讀取採購公告',autoPd:'查詢公司的政治獻金',pdPerson:'查詢董監事個人的政治獻金',pdShow:'在圖上顯示受贈政治人物／政黨',pdTop:'每位捐贈者最多顯示受贈對象',
-  gOn:'顯示集團框',gDir:'共同董監事',gCorp:'法人董監事',gAddr:'同一地址',gBld:'同棟',gFormer:'曾任董監事也列入認定',gHomo:'同名分辨',addrMax:'同門牌家數上限'};
+  gOn:'顯示集團框',gDir:'共同董監事',gCorp:'法人董監事',gAddr:'同一地址',gBld:'同棟',gFormer:'曾任董監事也列入認定',gHomo:'同名分辨',pdCl:'群聚捐獻比對',pdWin:'日期集中的認定區間',addrMax:'同門牌家數上限'};
 const PEND=new Map();
 (()=>{
   const chip=(k)=>{const e=SETEFF[k];const s=document.createElement('span');s.className='eff '+e;s.dataset.k=k;s.textContent=EFF[e].t;s.title=EFF[e].d;return s};
@@ -2077,6 +2097,7 @@ function settingChanged(k){
     queuePd();toast(`正在補查「${nm}」，進度顯示在圖面上方`);return}
   if(e==='live'){
     if(k==='pdTop'&&opt('pdShow')&&hasGraph()){snapshot();cy.nodes('[kind="pol"]').remove();cy.nodes('[kind="company"]').forEach(n=>addRecipients(n,PDC.get(n.data('ban'))));cy.nodes('[kind="person"]').forEach(n=>addRecipients(n,PDP.get(n.data('name'))));regroup();refresh()}
+    if(k==='pdCl'||k==='pdWin'){refresh();return toast(k==='pdCl'?(opt('pdCl')?`已開啟群聚捐獻比對：找到 ${DCL.length} 組`:'已關閉群聚捐獻比對'):`日期集中區間改為 ${opt('pdWin')} 天，群聚捐獻已重新計算`)}
     if(k==='gHomo'){refresh();return toast(opt('gHomo')?'已開啟同名分辨：無共同地址或董監事的同名者分開顯示':'已關閉同名分辨：同姓名的自然人合併為一個節點')}
     toast(k.startsWith('g')||k==='addrMax'?`「${nm}」已即時套用：集團已重新計算（不需重新查詢）`:`「${nm}」已即時套用到目前的圖（不需重新查詢）`)}
 }
@@ -2121,6 +2142,70 @@ function requery(kind){
   if(kind==='fresh'){cache.clear();tcache.clear();PCC.clear();PDC.clear();PDP.clear();toast('已清除暫存，正在向各資料來源重新查詢');return rebuildGraph()}
 }
 $$('#mRe [data-r]').forEach(b=>b.onclick=()=>requery(b.dataset.r));
+
+
+/* ---------- 群聚捐獻：彼此相關的多位捐贈者捐給同一受贈對象 ---------- */
+let DCL=[];
+function donorRecs(n,to){const o=n.data('kind')==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));return o&&o.st==='ok'?o.recs.filter(r=>r.to===to):[]}
+function relWhy(a,b){
+  const R=[];const ka=a.data('kind'),kb=b.data('kind');
+  const gOf=n=>{const p=n.parent();return p.nonempty()&&p.data('kind')==='group'?p.id():''};
+  if(ka==='company'&&kb==='company'){
+    if(gOf(a)&&gOf(a)===gOf(b))R.push('同一集團');
+    const pa=new Set(a.connectedEdges('[kind="role"]').filter(e=>!e.data('former')).connectedNodes('[kind="person"]').map(p=>p.data('name')));
+    const sh=b.connectedEdges('[kind="role"]').filter(e=>!e.data('former')).connectedNodes('[kind="person"]').map(p=>p.data('name')).filter(x=>pa.has(x));
+    if(sh.length)R.push('共同董監事：'+[...new Set(sh)].slice(0,3).join('、'));
+    const aa=a.data('addr'),ba=b.data('addr');if(aa&&ba){if(normAddr(aa)===normAddr(ba))R.push('同址');else if(bldKey(aa)&&bldKey(aa)===bldKey(ba))R.push('同棟')}
+    if(a.edgesWith(b).filter('[kind="corp"]').length)R.push('法人董監事');
+  }else if(ka==='person'&&kb==='person'){
+    const ca=new Set(a.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]').map(c=>c.id()));
+    const sh=b.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]').filter(c=>ca.has(c.id()));
+    if(sh.length)R.push('同為 '+sh.map(c=>c.data('name')).slice(0,2).join('、')+' 董監事');
+  }else{
+    const p=ka==='person'?a:b,c=ka==='person'?b:a;const e=p.edgesWith(c).filter('[kind="role"]');
+    if(e.length)R.push(`${p.data('name')} 為 ${c.data('name')} ${e.some(x=>!x.data('former'))?'董監事':'曾任董監事'}`);
+    else{const g=c.parent();if(g.nonempty()&&g.data('kind')==='group'&&p.edgesWith(g.children('[kind="company"]')).filter('[kind="role"]').length)R.push(`${p.data('name')} 為同集團公司董監事`)}
+  }
+  return R;
+}
+const dayN=ad=>ad?Date.parse(ad+'T00:00:00Z')/864e5:NaN;
+function markDonClusters(){
+  DCL=[];cy.nodes('[kind="pol"]').removeClass('dcl').data('dcl',null);cy.edges('[kind="don"]').removeClass('dcl');
+  if(!$('#pdCl')||!opt('pdCl'))return;
+  const win=+opt('pdWin')||7;
+  cy.nodes('[kind="pol"]').forEach(R=>{
+    const ds=R.incomers('edge[kind="don"]').sources().filter(n=>['company','person'].includes(n.data('kind')));if(ds.length<2)return;
+    const arr=ds.toArray(),P=arr.map((_,i)=>i),f=x=>{while(P[x]!==x){P[x]=P[P[x]];x=P[x]}return x};const why=new Map();
+    for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){const w=relWhy(arr[i],arr[j]);if(w.length){P[f(i)]=f(j);why.set(i+'|'+j,w)}}
+    const comp=new Map();arr.forEach((_,i)=>{const r=f(i);if(!comp.has(r))comp.set(r,[]);comp.get(r).push(i)});
+    for(const ids of comp.values()){if(ids.length<2)continue;
+      const donors=ids.map(i=>arr[i]);const reasons=new Set();for(const [k,w] of why){const [i,j]=k.split('|').map(Number);if(ids.includes(i)&&ids.includes(j))w.forEach(x=>reasons.add(x))}
+      const recs=donors.flatMap(d=>donorRecs(d,R.data('name')).map(r=>({...r,dn:d.data('name'),nid:d.id()})));
+      const days=recs.map(r=>({d:dayN(r.ad),nid:r.nid})).filter(x=>!isNaN(x.d)).sort((a,b)=>a.d-b.d);
+      let dense=0,dS=null,dE=null;for(let a=0,b=0;b<days.length;b++){while(days[b].d-days[a].d>win)a++;const nn=new Set(days.slice(a,b+1).map(x=>x.nid)).size;if(nn>dense){dense=nn;dS=days[a].d;dE=days[b].d}}
+      const amtBy=new Map();recs.forEach(r=>{if(!amtBy.has(r.amt))amtBy.set(r.amt,new Set());amtBy.get(r.amt).add(r.nid)});
+      const same=[...amtBy.entries()].filter(([a,s])=>a>0&&s.size>1).map(([a])=>a);
+      const ads=recs.map(r=>r.ad).filter(Boolean).sort();
+      const c={id:DCL.length+1,to:R.data('name'),rid:R.id(),donors:donors.map(d=>({id:d.id(),name:d.data('name'),kind:d.data('kind')})),reasons:[...reasons],
+        total:recs.reduce((a,r)=>a+r.amt,0),n:recs.length,from:ads[0]||'',till:ads[ads.length-1]||'',
+        dense:dense>=2?dense:0,denseFrom:dS!=null?new Date(dS*864e5).toISOString().slice(0,10):'',denseTo:dE!=null?new Date(dE*864e5).toISOString().slice(0,10):'',same,elec:[...new Set(recs.map(r=>r.elec))]};
+      DCL.push(c);R.addClass('dcl');R.data('dcl',(R.data('dcl')||[]).concat(c.id));
+      R.incomers('edge[kind="don"]').filter(e=>donors.some(d=>d.id()===e.source().id())).addClass('dcl');
+    }
+  });
+  DCL.sort((a,b)=>(b.dense-a.dense)||(b.donors.length-a.donors.length)||(b.total-a.total));DCL.forEach((c,i)=>{c.no=i+1});
+  const byR=new Map();DCL.forEach(c=>{if(!byR.has(c.rid))byR.set(c.rid,[]);byR.get(c.rid).push(c.no)});for(const [rid,nos] of byR)cy.getElementById(rid).data('dcl',nos);
+}
+const dclOf=nid=>DCL.filter(c=>c.donors.some(d=>d.id===nid)||c.rid===nid);
+const roc=ad=>{if(!ad)return'';const [y,m,d]=ad.split('-');return`${+y-1911}/${m}/${d}`};
+function dclFlags(c){const f=[];if(c.dense)f.push(`<span class="dfl hot">${c.dense} 位於 ${opt('pdWin')} 天內捐贈</span>`);if(c.same.length)f.push(`<span class="dfl">金額相同 ${c.same.slice(0,2).map(a=>a.toLocaleString('zh-TW')).join('、')} 元</span>`);return f.join('')}
+function dclTable(){
+  if(!opt('pdCl'))return'<div class="blank">「群聚捐獻比對」已關閉，可在左側「政治獻金」區打開。</div>';
+  if(!DCL.length)return'<div class="blank">目前圖上沒有群聚捐獻：沒有任何受贈對象收到 2 位以上彼此相關的捐贈者捐款。</div>';
+  return`<div class="ptw"><table class="ptab rose dcl"><thead><tr><th>#</th><th>受贈對象</th><th>相關捐贈者</th><th>關係依據</th><th>捐贈期間</th><th>加重指標</th><th>合計</th></tr></thead><tbody>`+
+  DCL.map(c=>`<tr data-id="${esc(c.rid)}"><td><b>${c.no}</b></td><td><a class="ext" style="font-size:12.5px;font-weight:700;color:#ff8fa3" href="${esc(U.pdCand(c.to))}" target="_blank" rel="noopener">${esc(c.to)}</a></td><td>${c.donors.map(d=>`<a class="jump" data-j="${esc(d.id)}">${esc(d.name)}</a>`).join('、')}<br><small style="color:var(--mute)">${c.donors.length} 位・${c.n} 筆</small></td><td><small>${c.reasons.map(esc).join('；')}</small></td><td class="d">${esc(roc(c.from))}${c.till&&c.till!==c.from?`<br>～${esc(roc(c.till))}`:''}</td><td>${dclFlags(c)||'<small style="color:var(--mute)">—</small>'}</td><td class="n">${c.total.toLocaleString('zh-TW')}</td></tr>`).join('')+
+  `</tbody></table></div><div class="note" style="padding:8px 12px 4px;color:#ffb4b2">群聚捐獻只是態樣線索：同一家族、同一集團依法捐贈也會符合。關係依據來自圖上的董監事與地址資料，個人捐贈者以姓名比對，請自行到原始資料進一步查詢確認。</div>`;
+}
 
 /* ---------- 起點查詢 ---------- */
 function setCase(t){$('#caseName').textContent=t||'尚未查詢'}
@@ -2228,6 +2313,7 @@ function refresh(){
     const tags=[n.hasClass('homo')?'同名':'',all?'曾任':''].filter(Boolean);const lb=n.data('name')+(tags.length?`（${tags.join('・')}）`:'');if(n.data('label')!==lb)n.data('label',lb)});
   C.forEach(n=>{const b=n.data('ban');if(b&&PCC.has(b))n.data('pcc',pccSum(PCC.get(b)))});
   cy.nodes('[kind="company"],[kind="person"]').forEach(n=>{const o=n.data('kind')==='company'?PDC.get(n.data('ban')):PDP.get(n.data('name'));if(o)n.data('pd',pdSum(o))});
+  try{markDonClusters()}catch(e){console.warn('群聚捐獻判斷失敗',e)}
   paintAll();queuePcc();queuePd();pccKpi();pdKpi();
   $('#kC').textContent=C.length;$('#kP').textContent=cy.nodes('[kind="person"]').length;$('#kA').textContent=cy.nodes('[kind="addr"]').length;
   $('#kE').textContent=cy.edges().length;$('#kG').textContent=groups.length;$('#kX').innerHTML=`${C.filter('.inactive').length}<small>家</small>`;
@@ -2292,8 +2378,8 @@ async function doExport(x){
       pccRows().sort((a,b)=>a.date<b.date?1:-1).forEach(r=>rows.push([r.date,r.comp,r.ban,r.title,r.job,r.unit,r.tp?'是':'否',r.type,r.cat,r.role,r.award??'',r.budget??'',r.ann,r.url]));
       if(rows.length<2)return warn('目前沒有採購案件資料');download(csvBlob(rows),fname('csv','_採購案件'));
     }else if(x==='pd'){
-      const rows=[['日期（民國）','日期（西元）','捐贈人','類型','統一編號／身分證前三碼','受贈對象','選舉','金額']];
-      pdRows().sort((a,b)=>a.ad<b.ad?1:-1).forEach(r=>rows.push([r.roc,r.ad,r.donor,r.dtype,r.id,r.to,r.elec,r.amt]));
+      const rows=[['日期（民國）','日期（西元）','捐贈人','類型','統一編號／身分證前三碼','受贈對象','選舉','金額','群聚捐獻編號']];
+      pdRows().sort((a,b)=>a.ad<b.ad?1:-1).forEach(r=>rows.push([r.roc,r.ad,r.donor,r.dtype,r.id,r.to,r.elec,r.amt,DCL.filter(c=>c.to===r.to&&c.donors.some(d=>d.id===r.nid)).map(c=>'#'+c.no).join(' ')]));
       if(rows.length<2)return warn('目前沒有政治獻金資料');download(csvBlob(rows),fname('csv','_政治獻金'));
     }else if(x==='json'){
       download(new Blob([JSON.stringify({app:'公司關聯圖譜',version:VERSION,saved:nowStr(),case:$('#caseName').textContent,source:$('#srcLine').textContent,elements:cy.elements().jsons()})],{type:'application/json'}),fname('json'));
