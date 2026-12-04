@@ -358,7 +358,7 @@ button.spread:hover{background:#d6b56b26;color:#fff}
 .kpi .ic{background:transparent!important;border:1px solid currentColor;border-radius:50%}
 .kpi span{color:var(--mute)}
 .kpi b{color:#fff;font-size:21px;font-weight:700}
-.tools{background:#0c1a3a;border:1px solid var(--gl2);border-bottom:0;border-radius:4px 4px 0 0}
+.tools{z-index:20;background:#0c1a3a;border:1px solid var(--gl2);border-bottom:0;border-radius:4px 4px 0 0}
 .tools .sep{background:#2c4170}
 .tools button:not(.pri) svg{color:var(--gold)}
 #mExp{border-left:1px solid var(--gl)}
@@ -370,7 +370,7 @@ button.spread:hover{background:#d6b56b26;color:#fff}
 .nav{background:#0d1a38;border-color:var(--gl2)}
 .nav button{color:var(--ink2)}.nav button:hover{background:#d6b56b1f;color:var(--gold2)}
 .loading{background:#13244a}.loading::after{background:linear-gradient(90deg,transparent,var(--gold),#fff,transparent)}
-#nx{background:#0d1a38}
+#nx{background:#0d1a38;z-index:12}
 /* 空白狀態：海報卡 */
 .ecard{position:relative;background:linear-gradient(180deg,#0f2049f2,#0a1530f7);border:1px solid var(--gl2);border-radius:4px;box-shadow:0 30px 80px #0009;max-width:600px;padding:14px}
 .ecard .pf{border:1px solid #c9a96166;padding:26px 30px 24px}
@@ -535,6 +535,9 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 .pend .pt em{font-style:normal;color:var(--gold2)}
 .pend button{flex:none;height:34px}
 @media(max-width:700px){.pend{flex-wrap:wrap;bottom:60px}.pend .pt{flex-basis:calc(100% - 50px)}}
+.dd.re{width:340px}.dd.re button{display:block;text-align:left;height:auto;padding:9px 12px;white-space:normal;line-height:1.45}
+.dd.re button b{display:block;font-size:13.5px;color:var(--ink)}.dd.re button small{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
+.dd.re button:hover b{color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -654,13 +657,13 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
   </div>
   <div class="tools">
     <div class="tscroll">
-    <button id="bBox" title="開啟後拖曳背景框選"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>框選</button>
-    <button id="bAll" title="Ctrl+A">全選</button>
+    <button id="bBox" title="框選：打開後在空白處拖曳，可一次選取多個節點；再按一次回到拖曳平移（平常按住 Shift 拖曳也能框選）"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>框選</button>
+    <button id="bAll" title="全選：選取圖上所有節點（Ctrl+A），可接著按「展開」「堆疊」或「刪除」">全選</button>
     <span class="sep"></span>
-    <button id="bExpand" title="展開選取的節點"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>展開</button>
-    <button id="bKeep" title="只保留選取的節點">只留</button>
-    <button id="bDel" title="Delete" class="danger"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>刪除</button>
-    <button id="bClear">全刪</button>
+    <button id="bExpand" title="展開：對選取的節點往外查一層（公司查董監事與同址公司、人名查任職公司）"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>展開</button>
+    <button id="bKeep" title="只留：保留選取的節點，其餘全部刪除（可復原）">只留</button>
+    <button id="bDel" title="刪除：刪除選取的節點（Delete 鍵，可復原）" class="danger"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>刪除</button>
+    <button id="bClear" title="全刪：清空整張圖（可復原）">全刪</button>
     <div class="menu" id="mStack"><button id="bStack" title="依各種條件堆疊節點"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="9" width="13" height="11" rx="2"/><path d="M7 6h12a1 1 0 011 1v10"/></svg>堆疊 ▾</button>
       <div class="dd fx">
         <div class="t">依地址</div><button data-s="addrSame">同址公司各成一疊（同樓層）</button><button data-s="addrBld">同棟公司各成一疊（同門牌）</button>
@@ -669,13 +672,20 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
         <hr><div class="t">依查詢結果</div><button data-s="dead">非核准設立的公司</button><button data-s="unexp">尚未展開的公司</button><button data-s="won">有得標紀錄的公司</button><button data-s="noPcc">查無採購案件的公司</button><button data-s="donor">有政治獻金紀錄的公司與人物</button><button data-s="noPd">查無政治獻金的公司</button>
         <hr><button data-s="unstackAll">展開全部堆疊</button><button data-help="h-tidy">堆疊怎麼用？</button>
       </div></div>
-    <button id="bUndo" title="Ctrl+Z"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>
+    <div class="menu" id="mRe"><button id="bRe" title="補查與重新查詢"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg>補查 ▾</button>
+      <div class="dd fx re">
+        <button data-r="missing"><b>補查未完成的項目</b><small>採購、政治獻金中「未查」或「查詢失敗」的公司與人物，只補這些</small></button>
+        <button data-r="rebuild"><b>以目前設定重新查詢整張圖</b><small>從查詢起點重建；已查過的資料直接沿用，速度快</small></button>
+        <button data-r="fresh"><b>抓取最新資料，全部重新查詢</b><small>清除暫存，重新向各資料來源查詢目前的圖（較慢）</small></button>
+        <hr><button data-help="h-requery">補查怎麼用？</button>
+      </div></div>
+    <button id="bUndo" title="復原：回到上一步，最多 30 步（Ctrl+Z）"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>
     <span class="sep"></span>
-    <select id="layout" title="排版"><option value="cose">力導向</option><option value="concentric">同心圓</option><option value="breadthfirst">階層</option><option value="grid">格狀</option></select>
-    <select id="spacing" title="節點間距" aria-label="節點間距"><option value="1">緊密</option><option value="1.5">標準</option><option value="2.2" selected>寬鬆</option><option value="3.2">極寬</option></select>
-    <button id="bSpread" class="spread" title="加大間距並重新排版"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>一鍵拉開</button>
-    <button id="bLayout" title="重新排版"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg></button>
-    <button id="bLbl" class="on">線上標籤</button>
+    <select id="layout" title="排版方式：力導向（依關係自然散開）、同心圓（起點在中央）、階層（由上往下）、格狀"><option value="cose">力導向</option><option value="concentric">同心圓</option><option value="breadthfirst">階層</option><option value="grid">格狀</option></select>
+    <select id="spacing" title="節點間距：改了會立即重新排版" aria-label="節點間距"><option value="1">緊密</option><option value="1.5">標準</option><option value="2.2" selected>寬鬆</option><option value="3.2">極寬</option></select>
+    <button id="bSpread" class="spread" title="一鍵拉開：間距加大一級並重新排版，消除重疊"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>一鍵拉開</button>
+    <button id="bLayout" title="重新排版：用目前的排版方式與間距重排（不改變資料）"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg></button>
+    <button id="bLbl" class="on" title="線上標籤：顯示或隱藏連線上的職稱、樓層、金額文字；圖太擠時可先關掉">線上標籤</button>
     </div>
     <div class="menu" id="mExp">
       <button class="pri" id="bExp"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>下載</button>
@@ -816,6 +826,29 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 <li><b>面板</b>：頂部左右兩端按鈕收起或拉開兩側。</li>
 <li><b>全螢幕</b>：按右上角或圖面左下角的「全螢幕」（或鍵盤 <kbd>F</kbd>），關係圖連同工具列佔滿整個螢幕；按 <kbd>Esc</kbd> 或「離開全螢幕」回復。</li>
 <li><b>放大縮小</b>：圖面左下角有 −／＋ 按鈕與縮放滑桿，中間顯示目前比例，點比例回到 100%；也可以用滑鼠滾輪、觸控板或手機雙指縮放，雙擊空白處放大該處；鍵盤 <kbd>+</kbd> 放大、<kbd>-</kbd> 縮小、<kbd>0</kbd> 看全圖。</li></ul></section>
+<section id="h-toolbar" data-t="工具列按鈕"><h3>工具列按鈕</h3>
+<p>滑鼠停在任何按鈕上，都會顯示簡短說明。</p>
+<table><tr><th>按鈕</th><th>用途</th></tr>
+<tr><td>框選</td><td>打開後（按鈕變金色）在空白處拖曳，可一次選取多個節點；再按一次回到拖曳平移。平常按住 <kbd>Shift</kbd> 拖曳也能框選，按住 <kbd>Ctrl</kbd> 點節點可加選</td></tr>
+<tr><td>全選</td><td>選取圖上所有節點（<kbd>Ctrl</kbd>+<kbd>A</kbd>）</td></tr>
+<tr><td>展開</td><td>對選取的節點往外查一層：公司查董監事與同址公司，人名查任職的其他公司</td></tr>
+<tr><td>只留</td><td>保留選取的節點，其他全部刪除，適合把圖縮到重點</td></tr>
+<tr><td>刪除／全刪</td><td>刪除選取的節點（<kbd>Delete</kbd>）／清空整張圖；都可以復原</td></tr>
+<tr><td>堆疊 ▾</td><td>依地址、關係、類型或查詢結果把節點收成疊卡，見「整理圖面」</td></tr>
+<tr><td>補查 ▾</td><td>補查未完成的資料或重新查詢，見下一節</td></tr>
+<tr><td>復原</td><td>回到上一步，最多 30 步（<kbd>Ctrl</kbd>+<kbd>Z</kbd>）</td></tr>
+<tr><td>力導向（下拉）</td><td>排版方式：力導向（依關係自然散開）、同心圓（起點在中央）、階層（由上往下）、格狀</td></tr>
+<tr><td>寬鬆（下拉）</td><td>節點間距：緊密、標準、寬鬆、極寬，改了立即重排</td></tr>
+<tr><td>一鍵拉開</td><td>間距加大一級並重新排版，消除重疊</td></tr>
+<tr><td>↻</td><td>用目前的排版方式和間距重新排版，不改變資料</td></tr>
+<tr><td>線上標籤</td><td>顯示或隱藏連線上的職稱、樓層、金額；圖太擠時可先關掉</td></tr></table></section>
+<section id="h-requery" data-t="補查與重新查詢"><h3>補查與重新查詢</h3>
+<table><tr><th>想做的事</th><th>按哪裡</th></tr>
+<tr><td>採購或政治獻金有「未查」「失敗」的公司</td><td>工具列「補查 ▾」→「補查未完成的項目」；或在「採購」「獻金」分頁上方點「查詢未查／失敗的公司」「重試」</td></tr>
+<tr><td>改了設定，想讓目前的圖套用</td><td>圖面下方的提示框按「以新設定重新查詢」；或「補查 ▾」→「以目前設定重新查詢整張圖」</td></tr>
+<tr><td>擔心資料過時，要抓最新的</td><td>「補查 ▾」→「抓取最新資料，全部重新查詢」（清除暫存後重查，較慢）</td></tr>
+<tr><td>只重新查一家公司</td><td>點該公司，右側明細按「重新查詢」；或右鍵選「重新查詢董監事」。會向資料來源重新抓這家公司的最新資料，並重查它的採購與獻金</td></tr></table>
+<p>重新查詢整張圖時，手動做的展開、刪除與堆疊會重設，原圖可按「復原」找回。查詢期間圖面上方會顯示「查詢中」，看到綠色「查詢完成」才代表資料齊全。</p></section>
 <section id="h-download" data-t="下載與存檔"><h3>下載與存檔</h3>
 <p>右上角「下載」：圖面（PNG、JPG、PDF，白底，附案件名稱、產出時間、資料來源、圖例與查證提醒）；公司與人物清單、關係明細、採購案件清單、政治獻金清單（CSV，可用 Excel 開啟）；圖檔 JSON（可再開啟接續分析）。圖面太大時解析度會自動調降。</p></section>
 <section id="h-data" data-t="資料連線"><h3>資料連線</h3>
@@ -850,7 +883,7 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.11.0',BUILD='2026-12-04';
+const VERSION='1.12.0',BUILD='2026-12-04';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1274,7 +1307,7 @@ async function expandOne(n,what,all){
   if(busyFlag)return;snapshot();busy(true,'展開：'+(n.data('name')||n.data('label')));
   try{
     const k=n.data('kind');
-    if(what==='dir')await expandCompany(n);
+    if(what==='dir'){const b=n.data('ban');if(n.data('done')&&b){for(const k of [...cache.keys()])if(k.includes(b))cache.delete(k);PCC.delete(b);PDC.delete(b);n.data('done',false);toast('正在向資料來源重新查詢這家公司的最新資料')}await expandCompany(n);queuePcc();queuePd()}
     else if(what==='addrBld'){const own=n.connectedEdges().connectedNodes('[kind="company"][?addrDone]').first();await expandAddressOf(own.nonempty()?own.data('addr'):(n.data('query')||n.data('addr')),own.nonempty()?own:null,false,n,'bld')}
     else if(what==='addr'){if(k==='addr')await expandAddressOf(n.data('query')||n.data('addr'),null,all,n);else await expandAddress(n,all)}
     else if(what==='person'||k==='person')await expandPerson(n,all);
@@ -2060,6 +2093,27 @@ async function rebuildGraph(){
 }
 $('#pendGo').onclick=rebuildGraph;
 $('#pendLater').onclick=()=>{PEND.clear();markPending();toast('已保留目前的圖；新設定會在之後的查詢與手動展開時套用')};
+
+
+/* ---------- 補查 ---------- */
+$('#bRe').onclick=e=>{e.stopPropagation();const m=$('#mRe');const open=!m.classList.contains('open');$$('.menu').forEach(x=>x.classList.remove('open'));if(open){m.classList.add('open');const r=e.currentTarget.getBoundingClientRect(),dd=m.querySelector('.dd');dd.style.left=Math.min(r.left,innerWidth-350)+'px';dd.style.top=(r.bottom+6)+'px'}};
+document.addEventListener('click',e=>{if(!e.target.closest('#mRe'))$('#mRe').classList.remove('open')});
+function requery(kind){
+  $('#mRe').classList.remove('open');
+  if(!hasGraph())return toast('圖上還沒有節點，請先從左側查詢');
+  if(busyFlag)return toast('目前仍在查詢中，請等「查詢完成」後再補查');
+  if(kind==='missing'){
+    let pc=0,pd=0;
+    cy.nodes('[kind="company"]').forEach(n=>{const b=n.data('ban');if(!b)return;const o=PCC.get(b);if(!o||o.st==='err')pc++;const d=PDC.get(b);if(!d||d.st==='err')pd++});
+    cy.nodes('[kind="person"]').forEach(n=>{const d=PDP.get(n.data('name'));if(opt('pdPerson')&&(!d||d.st==='err'))pd++});
+    if(!pc&&!pd)return toast('目前圖上的採購與政治獻金都已查詢完成，沒有需要補查的項目');
+    queuePcc(true);queuePd(true);
+    return toast(`開始補查：採購 ${pc} 家、政治獻金 ${pd} 筆，進度顯示在圖面上方`);
+  }
+  if(kind==='rebuild')return rebuildGraph();
+  if(kind==='fresh'){cache.clear();tcache.clear();PCC.clear();PDC.clear();PDP.clear();toast('已清除暫存，正在向各資料來源重新查詢');return rebuildGraph()}
+}
+$$('#mRe [data-r]').forEach(b=>b.onclick=()=>requery(b.dataset.r));
 
 /* ---------- 起點查詢 ---------- */
 function setCase(t){$('#caseName').textContent=t||'尚未查詢'}
