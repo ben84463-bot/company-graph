@@ -514,6 +514,27 @@ table.ptab.rose td.n,table.ptab .rose td.n{color:#ff8fa3}
 #stage:fullscreen .tools,#stage:fullscreen .cv,#stage.pfs .tools,#stage.pfs .cv{margin:0}
 #stage:-webkit-full-screen .kpis{display:none}
 @media(max-width:700px){.nav input[type=range]{display:none}.busy{top:58px}.busy .bd span{max-width:200px}}
+
+/* v1.11 設定套用方式 */
+.eff{display:inline-flex;align-items:center;height:17px;padding:0 6px;margin:0 8px 0 6px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.03em;flex:none;cursor:help;border:1px solid}
+label.tg .eff{margin-left:auto}
+label.tg .eff+input{margin-left:0}
+.eff.live{color:#86d98b;border-color:#4caf5066;background:#4caf5014}
+.eff.fetch{color:#7fb0ff;border-color:#7fb0ff66;background:#7fb0ff14}
+.eff.rebuild{color:var(--gold2);border-color:#d6b56b77;background:#d6b56b14}
+.eff.rebuild.unap{color:#0b1630;background:var(--gold2);border-color:var(--gold2);animation:effp 1.6s ease-in-out infinite}
+@keyframes effp{50%{box-shadow:0 0 0 4px #d6b56b33}}
+label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0 0 0 4px;padding:0 4px;letter-spacing:0}
+.efflg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:-2px 0 10px;font-size:11px;color:var(--mute)}
+.efflg .eff{margin:0 4px 0 8px;cursor:default}.efflg .eff:first-child{margin-left:0}
+.pend{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:14px;width:min(760px,calc(100% - 40px));padding:12px 14px 12px 18px;background:#0a1530f5;border:1.5px solid var(--gold);border-radius:12px;box-shadow:0 14px 40px #000a}
+.pend.on{display:flex}
+.pend .pi{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#d6b56b22;color:var(--gold2);font-weight:900;flex:none;border:1px solid #d6b56b88}
+.pend .pt{flex:1;min-width:0;font-size:13px;color:var(--ink2);line-height:1.55}
+.pend .pt b{color:#fff;display:block;font-size:14px}
+.pend .pt em{font-style:normal;color:var(--gold2)}
+.pend button{flex:none;height:34px}
+@media(max-width:700px){.pend{flex-wrap:wrap;bottom:60px}.pend .pt{flex-basis:calc(100% - 50px)}}
 </style>
 </head>
 <body>
@@ -675,6 +696,7 @@ table.ptab.rose td.n,table.ptab .rose td.n{color:#ff8fa3}
     <div class="gsearch"><div class="gbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input type="text" id="gs" placeholder="搜尋圖上節點：公司、統編、人名、地址…" autocomplete="off" aria-label="搜尋圖上節點"><button class="gx" id="gsx" title="清除">×</button><kbd>/</kbd></div><div id="gsug"></div></div>
     <button id="nx" title="刪除此節點">×</button>
     <div class="loading" id="loading"></div>
+    <div class="pend" id="pend" role="status"><span class="pi">!</span><div class="pt"><b>設定已變更，目前的圖尚未套用</b>變更項目：<em id="pendList"></em>。目前圖上的資料仍是舊設定查得的結果。</div><button id="pendLater">保留目前的圖</button><button class="pri" id="pendGo">以新設定重新查詢</button></div>
     <div class="busy" id="busy" role="status" aria-live="polite"><span class="spin"></span><b id="busyT">查詢中</b><div class="bd" id="busyD"></div></div>
     <div class="nav">
       <button id="bOut" title="縮小（-）"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
@@ -766,6 +788,11 @@ table.ptab.rose td.n,table.ptab .rose td.n{color:#ff8fa3}
 <tr><td>彩色虛線方框</td><td>集團線索</td></tr><tr><td>疊卡</td><td>堆疊，點一下展開</td></tr></table>
 <p>滑鼠停在節點或連線上會顯示原始資料；指到節點時，其他不相關節點會淡化。</p></section>
 <section id="h-expand" data-t="展開與參數"><h3>展開與參數設定</h3>
+<p><b>設定旁的標籤告訴你改了之後會怎樣：</b></p>
+<table><tr><th>標籤</th><th>意思</th><th>包含的設定</th></tr>
+<tr><td><span class="eff live">即時</span></td><td>馬上套用到目前的圖，不會重新查詢</td><td>集團認定各項、同門牌家數上限、顯示受贈對象、每位捐贈者最多顯示受贈對象</td></tr>
+<tr><td><span class="eff fetch">補查</span></td><td>打開或調整後，自動向資料來源補查目前圖上的公司或人物，圖面上方會顯示「背景查詢中」與進度；關掉則停止查詢，已查得的資料保留</td><td>自動查詢採購案件、採購公告筆數、公司與個人政治獻金</td></tr>
+<tr><td><span class="eff rebuild">重查</span></td><td>影響要查哪些公司與關係。圖上已有資料時，標籤會變成閃爍的「未套用」，圖面下方出現提示，可選「以新設定重新查詢」（從查詢起點重建，原圖可按復原找回）或「保留目前的圖」（新設定只用於之後的查詢與手動展開）</td><td>層數、單點上限、全圖上限、以姓名反查、比對同地址、地址比對範圍（同址／同棟）、包含經理人、顯示曾任董監事</td></tr></table>
 <table><tr><th>設定</th><th>預設</th><th>說明</th></tr>
 <tr><td>層數</td><td>2</td><td>3 層時節點會快速增加</td></tr>
 <tr><td>單點上限</td><td>40</td><td>超過時節點出現紅色光暈，可在明細按「全部列出」</td></tr>
@@ -823,7 +850,7 @@ table.ptab.rose td.n,table.ptab .rose td.n{color:#ff8fa3}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.10.0',BUILD='2026-12-04';
+const VERSION='1.11.0',BUILD='2026-12-04';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -851,13 +878,13 @@ $('#buildLine').textContent='資料：即時連線查詢';
 const official=()=>!!opt('proxy').trim();
 let addrScope=LS.get('addrScope','same');
 const setScope=v=>{addrScope=v;LS.set('addrScope',v);$$('#addrScope button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
-$$('#addrScope button').forEach(b=>b.onclick=()=>{setScope(b.dataset.v);toast(b.dataset.v==='same'?'地址比對：只列同址（同樓層）公司':'地址比對：列出同棟（同門牌所有樓層）公司')});
+$$('#addrScope button').forEach(b=>b.onclick=()=>setScope(b.dataset.v));
 setScope(addrScope);
 function srcLine(){$('#srcLine').textContent=official()?'資料來源：經濟部商工登記 API（官方即時）＋ g0v 台灣公司資料':'資料來源：g0v 台灣公司資料（未設定商工 API 代理）';$('#dGcis').className=$('#dGcis2').className='dot'+(official()?(apiOK.gcis===false?' err':apiOK.gcis?' ok':' idle'):'')}
 const apiOK={gcis:null,g0v:null,pcc:null,pd:null};
 function setOK(k,v){apiOK[k]=v;const c='dot'+(v?' ok':' err');if(k==='g0v'){$('#dG0v').className=$('#dG0v2').className=c}if(k==='pcc')$('#dPcc').className=c;if(k==='pd')$('#dPd').className=c;srcLine()}
 $('#proxy').addEventListener('input',srcLine);
-setTimeout(()=>{$('#autoPcc').addEventListener('change',()=>{if(opt('autoPcc'))queuePcc()});$('#showFormer').addEventListener('change',()=>toast(opt('showFormer')?'之後展開的公司會加入曾任董監事':'之後展開的公司不再加入曾任董監事'))},0);
+setTimeout(()=>{$('#autoPcc').addEventListener('change',()=>{if(opt('autoPcc'))queuePcc()})},0);
 
 /* ---------- API ---------- */
 const GCIS={basic:'5F64D864-61CB-4D0D-8AD9-492047CC1EA6',dir:'4E5F7653-1B91-4DDC-99D5-468530FAE396',name:'6BBA2268-1367-4B42-9CCA-BC17499EBE8C'};
@@ -1963,9 +1990,80 @@ function busyTick(){
 }
 setInterval(busyTick,300);
 
+
+/* ---------- 設定變更：標示套用方式＋重新查詢 ---------- */
+const EFF={
+  live:{t:'即時',d:'改了馬上套用到目前的圖，不需重新查詢'},
+  fetch:{t:'補查',d:'打開或調整後，系統會自動向資料來源補查目前圖上的公司或人物'},
+  rebuild:{t:'重查',d:'會影響要查哪些公司與關係；目前的圖需以新設定重新查詢才會反映'}
+};
+const SETEFF={depth:'rebuild',cap:'rebuild',maxn:'rebuild',autoPerson:'rebuild',autoAddr:'rebuild',withMgr:'rebuild',showFormer:'rebuild',addrScope:'rebuild',
+  autoPcc:'fetch',pccMax:'fetch',autoPd:'fetch',pdPerson:'fetch',
+  pdShow:'live',pdTop:'live',gOn:'live',gDir:'live',gCorp:'live',gAddr:'live',gBld:'live',gFormer:'live',addrMax:'live'};
+const SETNAME={depth:'層數',cap:'單點上限',maxn:'全圖上限',autoPerson:'以董監事姓名反查其他公司',autoAddr:'比對同地址的公司',withMgr:'展開時包含經理人',showFormer:'顯示歷年（曾任）董監事',addrScope:'地址比對範圍',
+  autoPcc:'自動查詢採購案件',pccMax:'每家公司最多讀取採購公告',autoPd:'查詢公司的政治獻金',pdPerson:'查詢董監事個人的政治獻金',pdShow:'在圖上顯示受贈政治人物／政黨',pdTop:'每位捐贈者最多顯示受贈對象',
+  gOn:'顯示集團框',gDir:'共同董監事',gCorp:'法人董監事',gAddr:'同一地址',gBld:'同棟',gFormer:'曾任董監事也列入認定',addrMax:'同門牌家數上限'};
+const PEND=new Map();
+(()=>{
+  const chip=(k)=>{const e=SETEFF[k];const s=document.createElement('span');s.className='eff '+e;s.dataset.k=k;s.textContent=EFF[e].t;s.title=EFF[e].d;return s};
+  for(const k of Object.keys(SETEFF)){
+    if(k==='addrScope'){const l=[...$$('label.f')].find(x=>x.textContent.includes('地址比對範圍'));if(l)l.appendChild(chip(k));continue}
+    const el=$('#'+k);if(!el)continue;
+    if(el.type==='checkbox'){const l=el.closest('label');if(l)l.insertBefore(chip(k),el)}
+    else{const l=document.querySelector(`label[for="${k}"]`);if(l)l.appendChild(chip(k))}
+  }
+  const leg=document.createElement('div');leg.className='efflg';
+  leg.innerHTML=`<span class="eff live">即時</span>立即套用 <span class="eff fetch">補查</span>自動補查 <span class="eff rebuild">重查</span>要重查`;
+  const h=[...$$('.sec .h')].find(x=>x.textContent.includes('展開參數'));if(h)h.after(leg);
+})();
+const hasGraph=()=>cy.nodes().not('[kind="group"]').length>0;
+function markPending(){
+  $$('.eff.rebuild').forEach(s=>{const on=PEND.has(s.dataset.k);s.classList.toggle('unap',on);s.textContent=on?'未套用':'重查'});
+  const bar=$('#pend');
+  if(!PEND.size||!hasGraph()){bar.classList.remove('on');return}
+  $('#pendList').textContent=[...PEND.keys()].map(k=>SETNAME[k]).join('、');
+  bar.classList.add('on');
+}
+function settingChanged(k){
+  const e=SETEFF[k],nm=SETNAME[k];
+  if(e==='rebuild'){
+    if(!hasGraph()){toast(`「${nm}」已更新，下次查詢時套用`);return}
+    PEND.set(k,1);markPending();return}
+  if(e==='fetch'){
+    const on=k==='pccMax'?opt('autoPcc'):opt(k);
+    if(!hasGraph()){toast(`「${nm}」已更新，下次查詢時套用`);return}
+    if(!on){toast(`已停止「${nm}」；已查得的資料保留在圖上`);return}
+    if(k==='pccMax'){for(const [b,o] of PCC)if(o.st!=='loading')PCC.delete(b);queuePcc(true);toast(`採購公告上限改為 ${opt('pccMax')} 筆：正在重新查詢目前圖上公司的採購資料`);return}
+    if(k==='autoPcc'){queuePcc();toast('正在補查目前圖上公司的採購案件，進度顯示在圖面上方');return}
+    queuePd();toast(`正在補查「${nm}」，進度顯示在圖面上方`);return}
+  if(e==='live'){
+    if(k==='pdTop'&&opt('pdShow')&&hasGraph()){snapshot();cy.nodes('[kind="pol"]').remove();cy.nodes('[kind="company"]').forEach(n=>addRecipients(n,PDC.get(n.data('ban'))));cy.nodes('[kind="person"]').forEach(n=>addRecipients(n,PDP.get(n.data('name'))));regroup();refresh()}
+    toast(k.startsWith('g')||k==='addrMax'?`「${nm}」已即時套用：集團已重新計算（不需重新查詢）`:`「${nm}」已即時套用到目前的圖（不需重新查詢）`)}
+}
+Object.keys(SETEFF).forEach(k=>{if(k==='addrScope')return;const el=$('#'+k);if(el)el.addEventListener('change',()=>setTimeout(()=>settingChanged(k),0))});
+$$('#addrScope button').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>settingChanged('addrScope'),0)));
+async function rebuildGraph(){
+  if(busyFlag){toast('目前仍在查詢中，請等查詢完成再重新查詢');return}
+  const seeds=cy.nodes('.seed').map(n=>({k:n.data('kind'),ban:n.data('ban'),name:n.data('name'),addr:n.data('query')||n.data('addr')}));
+  if(!seeds.length){toast('找不到查詢起點，請從左側重新查詢');return}
+  PEND.clear();markPending();snapshot();
+  cy.elements().remove();groups=[];clearDetail();
+  toast('以新設定重新查詢中；原本的圖可按「復原」找回');
+  const start=[];
+  for(const s of seeds){
+    if(s.k==='company'&&s.ban){const {n}=companyStub(s.ban,s.name||'','',null);n.addClass('seed');start.push(n)}
+    else if(s.k==='person'){const {n}=upsert('P:'+s.name,{kind:'person',name:s.name,label:s.name},'seed');start.push(n)}
+    else if(s.k==='addr'&&s.addr){busy(true,'地址檢索中…');try{const r=await expandAddressOf(s.addr,null,false,null);r.an.addClass('seed');start.push(...r.added)}catch(e){warn(e.message)}busy(false)}
+  }
+  refresh();await autoExpand(start);queuePcc();queuePd();
+  const sd=cy.nodes('.seed').first();if(sd.nonempty())showDetail(sd);setTimeout(()=>{cy.resize();smartFit()},60);
+}
+$('#pendGo').onclick=rebuildGraph;
+$('#pendLater').onclick=()=>{PEND.clear();markPending();toast('已保留目前的圖；新設定會在之後的查詢與手動展開時套用')};
+
 /* ---------- 起點查詢 ---------- */
 function setCase(t){$('#caseName').textContent=t||'尚未查詢'}
-function reset(){relayoutPending=false;if(mq.matches){app.classList.remove('showleft');panelState()}if(!opt('append')){snapshot();cy.elements().remove();groups=[];clearDetail()}cy.nodes('.seed').removeClass('seed');$('#results').innerHTML=''}
+function reset(){relayoutPending=false;PEND.clear();markPending();if(mq.matches){app.classList.remove('showleft');panelState()}if(!opt('append')){snapshot();cy.elements().remove();groups=[];clearDetail()}cy.nodes('.seed').removeClass('seed');$('#results').innerHTML=''}
 async function startCompany(ban,name){
   reset();const {n}=companyStub(ban,name||'','',null);n.addClass('seed');setCase(`${name||''} ${ban}`.trim());refresh();cy.center(n);
   await autoExpand([n]);setCase(`${n.data('name')||''}（${ban}）`);showDetail(n);setTimeout(()=>{cy.resize();smartFit()},60);
