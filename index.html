@@ -543,6 +543,10 @@ label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0
 table.ptab.dcl td{vertical-align:top}table.ptab.dcl a.jump{color:var(--ink);cursor:pointer;text-decoration:underline dotted #ff8fa3;font-weight:600}
 table.ptab.dcl a.jump:hover{color:var(--gold2)}
 .chipset button.cl{border-color:#ff8fa3;color:#ffb4c0}.chipset button.cl.on{background:#e5484d;color:#fff;border-color:#e5484d}
+.bol{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto;margin-bottom:8px;padding-right:2px}
+.bo{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--gl);border-radius:8px;background:#0a1530}
+.bo b{display:block;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bo small{display:block;font-size:11.5px;color:var(--mute)}
+.bo button{height:28px;padding:0 12px;font-size:12px}
 </style>
 </head>
 <body>
@@ -819,7 +823,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <tr><td>層數</td><td>2</td><td>3 層時節點會快速增加</td></tr>
 <tr><td>單點上限</td><td>40</td><td>超過時節點出現紅色光暈，可在明細按「全部列出」</td></tr>
 <tr><td>全圖上限</td><td>400</td><td>達到後停止自動展開，改為手動雙擊展開</td></tr>
-<tr><td>地址比對範圍</td><td>同址</td><td>同址＝含樓層相同；同棟＝同門牌所有樓層。同址模式下點門牌可「加入同棟其他樓層」</td></tr>
+<tr><td>地址比對範圍</td><td>同址</td><td>同址＝含樓層相同，全部放入圖；同棟＝另外加入同門牌其他樓層中，與同址公司（含本公司）有共同董事、監察人、負責人或法人董監事的企業。沒有重疊的同棟企業不放入圖，只在門牌下方標示「同棟另有 N 家未列入」，點門牌後，右側「同棟其他企業」可按「展開清單」逐家查看，按「加入」把需要的企業放進圖（也可「全部加入」），或點「查看 ↗」到原始資料查詢</td></tr>
 <tr><td>顯示歷年（曾任）董監事</td><td>開</td><td>依董監事異動紀錄加入已卸任者</td></tr>
 <tr><td>自動查詢採購案件</td><td>開，每家 300 則</td><td>可調為 100 或 1,000 則</td></tr></table>
 <p>單擊節點看明細；雙擊往外展開；右鍵開啟功能選單（展開、設為起點、堆疊、開啟資料來源、聚焦、固定位置、刪除）。</p></section>
@@ -902,7 +906,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.14.0',BUILD='2026-12-04';
+const VERSION='1.16.0',BUILD='2026-12-05';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1073,7 +1077,7 @@ async function addressCompanies(addr,limit){
   for(const q of qs){const r=await pages('/search?q='+encodeURIComponent('address:'+q),limit);list=list.concat(r.list);found=Math.max(found,r.found)}
   const rows=[];const seen=new Set();
   for(const d of list){const ban=pad8(d['統一編號']);if(seen.has(ban))continue;const o=G0C.get(ban)||fromG0v(ban,d);if(!o)continue;
-    const a=[o.addr,o.taxAddr].find(x=>x&&bldKey(x)===bk);if(!a)continue;seen.add(ban);rows.push({ban,name:o.name,addr:a,status:o.status,same:normAddr(a)===fk})}
+    const a=[o.addr,o.taxAddr].find(x=>x&&bldKey(x)===bk);if(!a)continue;seen.add(ban);rows.push({ban,name:o.name,addr:a,status:o.status,same:normAddr(a)===fk,o})}
   rows.sort((a,b)=>b.same-a.same);
   return{rows,found,truncated:list.length<found&&rows.length>=limit};
 }
@@ -1176,7 +1180,7 @@ const STYLE=[
   {selector:'node',style:{'font-family':FONT,label:'','background-opacity':0,'border-width':0,'background-image':'data(img)','background-fit':'contain','background-clip':'none','background-image-containment':'over',width:'data(w)',height:'data(h)',shape:'round-rectangle','overlay-opacity':0,'min-zoomed-font-size':5}},
   {selector:'node[kind="person"],node[kind="addr"],node[kind="pol"]',style:{label:'data(label)','font-size':12.5,'font-weight':600,color:'#0f172a','text-valign':'bottom','text-margin-y':3,'text-background-color':'#ffffff','text-background-opacity':.92,'text-background-shape':'roundrectangle','text-background-padding':'2px','text-max-width':150,'text-wrap':'ellipsis'}},
   {selector:'node[kind="person"]',style:{shape:'ellipse'}},
-  {selector:'node[kind="addr"]',style:{'font-size':10.5,color:'#9a3412','text-max-width':190,shape:'round-diamond'}},
+  {selector:'node[kind="addr"]',style:{'font-size':10.5,color:'#9a3412','text-max-width':190,'text-wrap':'wrap','line-height':1.35,shape:'round-diamond'}},
   {selector:'node.seed[kind="company"]',style:{'underlay-color':'#60a5fa','underlay-opacity':.28,'underlay-padding':3,'underlay-shape':'round-rectangle'}},
   {selector:'node.over',style:{'underlay-color':'#dc2626','underlay-opacity':.22,'underlay-padding':3}},
   {selector:'node[kind="group"]',style:{shape:'round-rectangle','background-image':'none','background-color':'data(c)','background-opacity':.055,'border-width':1.5,'border-color':'data(c)','border-opacity':.6,label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':12,'font-size':13,'font-weight':700,color:'#ffffff','text-background-color':'data(c)','text-background-opacity':1,'text-background-shape':'roundrectangle','text-background-padding':'5px','text-max-width':460,padding:'30px',width:'auto',height:'auto'}},
@@ -1284,17 +1288,27 @@ async function expandAddressOf(addr,ownerNode,all=false,near,scopeOverride){
   const cap=all?300:CAP(),scope=scopeOverride||addrScope,hasFloor=floorOf(addr)!=='本門牌';
   const {rows,found,truncated}=await addressCompanies(addr,Math.max(cap,30));
   const bk=bldKey(addr),aid='A:'+bk;const same=rows.filter(r=>r.same).length;
-  const pick=scope==='same'&&hasFloor?rows.filter(r=>r.same):rows;
+  // 同棟（不同樓層）企業：只有與同址公司（含本公司）董監事、負責人、法人董監事重疊者才放入圖
+  const ppl=o=>{const st=new Set();if(!o)return st;if(o.resp)st.add('P:'+nameNorm(o.resp));(o.dirs||[]).forEach(d=>{if(d.name)st.add('P:'+d.name);if(d.corpBan)st.add('C:'+d.corpBan)});return st};
+  const anchors=rows.filter(r=>r.same).map(r=>r.o);if(ownerNode&&ownerNode.data('ban'))anchors.push(G0C.get(ownerNode.data('ban'))||{ban:ownerNode.data('ban')});
+  const anchorP=new Set(),anchorB=new Set();anchors.forEach(o=>{if(!o)return;if(o.ban)anchorB.add('C:'+o.ban);ppl(o).forEach(x=>anchorP.add(x))});
+  const useFilter=hasFloor||!!ownerNode;
+  rows.forEach(r=>{if(r.same||!useFilter){r.link=true;return}const mine=ppl(r.o);const hit=[...mine].filter(x=>anchorP.has(x)||anchorB.has(x));if(anchorP.has('C:'+r.ban))hit.push('C:'+r.ban);
+    r.link=hit.length>0;r.why=[...new Set(hit)].map(x=>x.startsWith('P:')?x.slice(2):(cy.getElementById(x).data('name')||(G0C.get(x.slice(2))||{}).name||x.slice(2))).slice(0,3)});
+  const bldLinked=rows.filter(r=>!r.same&&r.link).length,bldOther=rows.filter(r=>!r.link).length;
+  const pick=scope==='same'&&hasFloor?rows.filter(r=>r.same):rows.filter(r=>r.link);
   const {n:an}=upsert(aid,{kind:'addr',label:bk.replace(/^(台北市|新北市|桃園市|台中市|台南市|高雄市)/,''),addr:bk,query:addr,total:rows.length,
-    scope:scope==='same'&&hasFloor?'same':'bld',bldOnly:rows.length-same,raw:{'門牌':bk,'比對範圍':scope==='same'&&hasFloor?'同址（同樓層）':'同棟（同門牌所有樓層）','同址家數（含樓層）':same,'同門牌家數':rows.length+(truncated?'（檢索結果未全部讀取）':''),'檢索命中':found+' 筆','比對方式':'以「號」為止視為同門牌；含樓層完全相同視為同址','來源':'g0v 台灣公司資料（地址檢索）'}},null,near||ownerNode);
+    scope:scope==='same'&&hasFloor?'same':'bld',bldOnly:bldLinked,bldLinked,bldOther,raw:{'同棟有關聯（董監事重疊）':bldLinked+' 家','同棟其他企業（無重疊，未放入圖）':bldOther+' 家','門牌':bk,'比對範圍':scope==='same'&&hasFloor?'同址（同樓層）':'同棟（同門牌所有樓層）','同址家數（含樓層）':same,'同門牌家數':rows.length+(truncated?'（檢索結果未全部讀取）':''),'檢索命中':found+' 筆','比對方式':'以「號」為止視為同門牌；含樓層完全相同視為同址','來源':'g0v 台灣公司資料（地址檢索）'}},null,near||ownerNode);
   an.toggleClass('over',pick.length>cap||truncated);
   if(ownerNode)addEdge(ownerNode.id(),aid,'addr',floorOf(addr),{'公司':ownerNode.data('name'),'統編':ownerNode.data('ban'),'登記地址':addr,'比對':'本公司登記地址'});
   const added=[];
   for(const r of pick.filter(r=>!ownerNode||r.ban!==ownerNode.data('ban')).slice(0,cap)){
     const {n:cn,isNew}=companyStub(r.ban,r.name,r.status,an,{addr:r.addr});if(isNew)added.push(cn);
     if(!cn.data('addr')){cn.data({addr:r.addr,fk:normAddr(r.addr)})}
-    addEdge('C:'+r.ban,aid,'addr',floorOf(r.addr),{'公司':r.name,'統編':r.ban,'登記地址':r.addr,'比對':r.same?'與查詢地址同址（含樓層）':'同門牌、樓層不同','來源':'g0v 台灣公司資料（地址檢索）'});
+    addEdge('C:'+r.ban,aid,'addr',floorOf(r.addr),{'公司':r.name,'統編':r.ban,'登記地址':r.addr,'比對':r.same?'與查詢地址同址（含樓層）':`同棟不同樓層，與同址公司有共同董監事：${(r.why||[]).join('、')}`,'來源':'g0v 台灣公司資料（地址檢索）'});
   }
+  const onG=r=>{const c=cy.getElementById('C:'+r.ban);return c.nonempty()&&c.edgesWith(an).length>0};const othL=rows.filter(r=>!onG(r));const oth=othL.length;an.data('bldOther',oth);an.data('bldOtherList',othL.map(r=>({ban:r.ban,name:r.name,addr:r.addr,status:r.status,same:r.same})));const rw={...an.data('raw')};rw['同棟其他企業（無重疊，未放入圖）']=oth+' 家';rw['同址家數（含樓層）']=same;an.data('raw',rw);
+  const base=String(an.data('label')).split('\n')[0];an.data('label',oth>0?`${base}\n同棟另有 ${oth} 家未列入`:base);
   return{added,an};
 }
 async function expandAddress(n,all=false){
@@ -1527,7 +1541,7 @@ cy.on('cxttap','node',e=>{
   if(k==='stack')items.push(['unstack','展開堆疊']);
   if(k==='company'&&n.data('ban'))items.push(['dir',n.data('done')?'重新查詢董監事':'展開董監事'],['addr','同址／同棟公司'],['seed','設為起點重新查詢']);
   if(k==='person')items.push(['person',n.data('done')?'重新反查':'反查其他公司']);
-  if(k==='addr'){items.push(['stackAddrSame','堆疊此門牌的同址公司'],['stackAddrBld','堆疊此門牌的同棟公司'],['addr','重新檢索此門牌']);if(n.data('scope')==='same'&&n.data('bldOnly')>0)items.push(['addrBld',`加入同棟其他樓層（${n.data('bldOnly')} 家）`])}
+  if(k==='addr'){items.push(['stackAddrSame','堆疊此門牌的同址公司'],['stackAddrBld','堆疊此門牌的同棟公司'],['addr','重新檢索此門牌']);if(n.data('scope')==='same'&&n.data('bldOnly')>0)items.push(['addrBld',`加入同棟有關聯的企業（${n.data('bldOnly')} 家）`])}
   if(k!=='group'&&k!=='stack')items.push(['stackLeaves','堆疊其末端節點']);
   if(cy.$('node:selected').not('[kind="group"]').length>=2)items.push(['stackSel',`堆疊選取的 ${cy.$('node:selected').not('[kind="group"]').length} 個節點`]);
   const sl=srcLinks(n);if(sl.length)items.push(['src0',`開啟：${sl[0][0]}`]);
@@ -1575,7 +1589,7 @@ function showDetail(el){
   if(k==='pol')h+=`<div class="acts">${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='pol'){const cl=dclOf(el.id());if(cl.length)h+=`<div class="alert" style="background:#e5484d22;border-color:#ff5c7a88;color:#ffd0d6"><b>⚑ 群聚捐獻 ${cl.length} 組</b><br>此受贈對象收到圖上彼此相關的多位捐贈者捐款。這只是態樣線索，請自行進一步查詢確認。</div>`+cl.map(c=>`<div class="blk"><h4>群聚 #${c.no}<span>${c.donors.length} 位・${c.total.toLocaleString('zh-TW')} 元</span></h4><div class="list">${c.donors.map(d=>`<a data-id="${esc(d.id)}">${esc(d.name)}<small>${d.kind==='company'?'公司':'個人'}</small></a>`).join('')}</div><p style="margin:8px 0 2px;font-size:12px;color:var(--ink2)">關係依據：${esc(c.reasons.join('；'))}</p><p style="margin:2px 0;font-size:12px;color:var(--ink2)">捐贈期間：${esc(roc(c.from))}${c.till!==c.from?' ～ '+esc(roc(c.till)):''}</p><div style="margin-top:4px">${dclFlags(c)}</div></div>`).join('')}
   if(k==='group')h+=`<div class="acts">${btn('stackGroup','堆疊此集團')}${btn('delGroup','刪除此集團全部節點')}</div>`;
-  if(k==='addr')h+=`<div class="acts">${btn('stackAddrSame','堆疊同址公司')}${btn('stackAddrBld','堆疊同棟公司')}${el.data('scope')==='same'&&el.data('bldOnly')>0?btn('addrBld',`加入同棟其他樓層（${el.data('bldOnly')} 家）`,true):''}${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='addr')h+=`<div class="acts">${btn('stackAddrSame','堆疊同址公司')}${btn('stackAddrBld','堆疊同棟公司')}${el.data('scope')==='same'&&el.data('bldOnly')>0?btn('addrBld',`加入同棟有關聯的企業（${el.data('bldOnly')} 家）`,true):''}${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='stack')h+=`<div class="acts">${btn('unstack','展開堆疊',true)}${btn('del','刪除')}</div>`+`<div class="blk"><h4>堆疊成員<span>${(el.data('saved')||[]).filter(j=>j.group==='nodes').length}</span></h4><div class="list">`+(el.data('saved')||[]).filter(j=>j.group==='nodes').map(j=>`<a><span>${esc(j.data.name||j.data.label)}</span><small>${esc({company:'公司',person:'自然人',addr:'門牌',stack:'堆疊'}[j.data.kind]||'')}</small></a>`).join('')+'</div></div>';
   if(k==='company'&&el.data('ban')){const o=PCC.get(el.data('ban'));if(o){const sm=pccSum(o);h+=`<div class="blk"><h4>採購案件<span>${o.st==='ok'?sm.n:o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?(sm.n?`<table class="kv">${kv({'得標':sm.won+' 件','得標決標金額合計':money(sm.amt)+' 元','臺北市機關':sm.tp+' 件'})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(r=>`<a><span>${esc(r.title)}</span><small>${esc(r.date)}｜${r.role}</small></a>`).join('')+`</div><button data-a="pccTab" style="margin-top:8px">在採購分頁查看全部</button>`:'<div class="note" style="margin:0">查無採購案件</div>'):o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
   if((k==='company'||k==='person')){const o=k==='company'?PDC.get(el.data('ban')):PDP.get(el.data('name'));if(o&&(o.st!=='ok'||o.recs.length)){const sm=pdSum(o);h+=`<div class="blk"><h4>政治獻金<span>${o.st==='ok'?sm.n+' 筆':o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?`<table class="kv">${kv({'捐贈總額':sm.total.toLocaleString('zh-TW')+' 元','受贈對象':sm.to+' 位','同名提醒':sm.multi?'有多位同名捐贈人，請核對身分證前三碼':''})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>b.amt-a.amt).slice(0,5).map(r=>`<a><span>${esc(r.to)}</span><small>${esc(r.roc)}｜${r.amt.toLocaleString('zh-TW')}</small></a>`).join('')+`</div><button data-a="pdTab" style="margin-top:8px">在獻金分頁查看全部</button>`:o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
@@ -1585,10 +1599,18 @@ function showDetail(el){
     const T={role:'董監事職務',corp:'法人董監事',addr:'登記門牌',don:'政治獻金',stack:'與堆疊的關係'};
     for(const g of ['role','corp','addr','don','stack'])if(grp[g].length)h+=`<div class="blk"><h4>${T[g]}<span class="num">${grp[g].length}</span></h4><div class="list">`+grp[g].map(e=>{const o=e.source().same(el)?e.target():e.source();return`<a data-id="${esc(o.id())}"><span>${esc(elName(o))}</span><small>${esc(e.data('label'))}</small></a>`}).join('')+'</div></div>'}}
   if(k==='person'&&el.hasClass('homo')){const fam=cy.nodes('[kind="person"]').filter(x=>x.data('name')===el.data('name')&&x.id()!==el.id());h+=`<div class="alert" style="background:#f5b94222;border-color:#f5b94288;color:#ffe2a8"><b>同名・無法確認是同一人</b><br>圖上另有 ${fam.length} 個同名的「${esc(el.data('name'))}」，彼此相連的公司之間沒有共同登記地址、共同董監事或法人董監事關係，因此分開顯示。請自行進一步查詢確認是否為同一人。</div><div class="blk"><h4>其他同名節點<span>${fam.length}</span></h4><div class="list">`+fam.map(x=>`<a data-id="${esc(x.id())}">${esc(x.data('label'))}<small>${esc(x.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]').map(c=>c.data('name')).slice(0,3).join('、'))}</small></a>`).join('')+'</div></div>'}
+  if(k==='addr'&&(el.data('bldOther')||0)>0){const a=el.data('query')||el.data('addr');const L=el.data('bldOtherList')||[];const open=el.data('bldOpen');
+    h+=`<div class="blk"><h4>同棟其他企業<span>${L.length} 家</span></h4><p style="margin:2px 0 8px;font-size:12.5px;color:var(--ink2);line-height:1.6">同門牌其他樓層另有 ${L.length} 家企業，與同址公司沒有共同的董事、監察人、負責人或法人董監事，未放入關係圖。可展開清單逐家查看，需要時按「加入」放進圖中。</p>
+    <div class="acts" style="padding:0;background:none;border:0;margin-bottom:8px"><button data-bo="toggle" class="${open?'on':''}">${open?'收合清單 ▴':`展開清單（${L.length} 家）▾`}</button>${open&&L.length>1?`<button data-bo="all">全部加入</button>`:''}</div>
+    ${open?`<div class="bol">`+L.map(r=>`<div class="bo"><div><b>${esc(r.name)}</b><small>${esc(floorOf(r.addr))}・${esc(r.status||'狀態不明')}・統編 ${esc(r.ban)}</small></div><a class="ext" href="${esc(U.g0vCo(r.ban))}" target="_blank" rel="noopener" title="到 g0v 查看這家公司的董監事">查看 ↗</a><button class="pri" data-add="${esc(r.ban)}">加入</button></div>`).join('')+`</div>`:''}
+    <div class="srcl"><a href="${esc(U.g0vAddr(bldKey(a)))}" target="_blank" rel="noopener">查看同門牌全部企業 ↗<small>g0v 地址檢索</small></a></div></div>`}
   h+=srcBlock(el);
   if(k==='group'){const g=groups.find(x=>'G:'+x.k===el.id());if(g)h+=`<div class="blk"><h4>成員<span class="num">${g.ids.length}</span></h4><div class="list">`+g.ids.map(id=>{const n=cy.getElementById(id);return`<a data-id="${esc(id)}"><span>${esc(n.data('name'))}</span><small class="num">${esc(n.data('ban'))}</small></a>`}).join('')+'</div></div>'}
   $('#p-detail').innerHTML=h;tab('detail');
   $('#p-detail').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(el,b.dataset.a));
+  $('#p-detail').querySelectorAll('[data-bo]').forEach(b=>b.onclick=()=>{if(b.dataset.bo==='toggle'){el.data('bldOpen',!el.data('bldOpen'));showDetail(el)}else addBldCompany(el,(el.data('bldOtherList')||[]).map(r=>r.ban))});
+  $('#p-detail').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addBldCompany(el,[b.dataset.add]));
+  $('#p-detail').querySelectorAll('.bo a.ext').forEach(a=>a.onclick=e=>e.stopPropagation());
   bindJump($('#p-detail'));
 }
 function bindJump(root){root.querySelectorAll('[data-id]').forEach(a=>a.onclick=()=>{const n=cy.getElementById(a.dataset.id);if(n.empty())return;cy.$(':selected').unselect();n.select();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),.9),duration:280});showDetail(n)})}
@@ -2205,6 +2227,25 @@ function dclTable(){
   return`<div class="ptw"><table class="ptab rose dcl"><thead><tr><th>#</th><th>受贈對象</th><th>相關捐贈者</th><th>關係依據</th><th>捐贈期間</th><th>加重指標</th><th>合計</th></tr></thead><tbody>`+
   DCL.map(c=>`<tr data-id="${esc(c.rid)}"><td><b>${c.no}</b></td><td><a class="ext" style="font-size:12.5px;font-weight:700;color:#ff8fa3" href="${esc(U.pdCand(c.to))}" target="_blank" rel="noopener">${esc(c.to)}</a></td><td>${c.donors.map(d=>`<a class="jump" data-j="${esc(d.id)}">${esc(d.name)}</a>`).join('、')}<br><small style="color:var(--mute)">${c.donors.length} 位・${c.n} 筆</small></td><td><small>${c.reasons.map(esc).join('；')}</small></td><td class="d">${esc(roc(c.from))}${c.till&&c.till!==c.from?`<br>～${esc(roc(c.till))}`:''}</td><td>${dclFlags(c)||'<small style="color:var(--mute)">—</small>'}</td><td class="n">${c.total.toLocaleString('zh-TW')}</td></tr>`).join('')+
   `</tbody></table></div><div class="note" style="padding:8px 12px 4px;color:#ffb4b2">群聚捐獻只是態樣線索：同一家族、同一集團依法捐贈也會符合。關係依據來自圖上的董監事與地址資料，個人捐贈者以姓名比對，請自行到原始資料進一步查詢確認。</div>`;
+}
+
+
+/* ---------- 同棟未列入企業：逐家加入 ---------- */
+function bldRecount(an){
+  const L=(an.data('bldOtherList')||[]).filter(r=>{const c=cy.getElementById('C:'+r.ban);return!(c.nonempty()&&c.edgesWith(an).length)});
+  an.data('bldOtherList',L);an.data('bldOther',L.length);const rw={...an.data('raw')};rw['同棟其他企業（無重疊，未放入圖）']=L.length+' 家';an.data('raw',rw);
+  const base=String(an.data('label')).split('\n')[0];an.data('label',L.length?`${base}\n同棟另有 ${L.length} 家未列入`:base);
+}
+function addBldCompany(an,bans){
+  const L=an.data('bldOtherList')||[];const pick=L.filter(r=>bans.includes(r.ban));if(!pick.length)return;
+  snapshot();const added=[];
+  for(const r of pick){const {n:cn,isNew}=companyStub(r.ban,r.name,r.status,an,{addr:r.addr});if(isNew)added.push(cn);if(!cn.data('addr'))cn.data({addr:r.addr,fk:normAddr(r.addr)});
+    addEdge('C:'+r.ban,an.id(),'addr',floorOf(r.addr),{'公司':r.name,'統編':r.ban,'登記地址':r.addr,'比對':r.same?'同址（含樓層）':'同棟不同樓層，與同址公司無董監事重疊；使用者手動加入','來源':'g0v 台灣公司資料（地址檢索）'});
+    cn.addClass('manual')}
+  bldRecount(an);regroup();
+  if(added.length){added.forEach(n=>{const p=an.position();n.position({x:p.x+(Math.random()-.5)*220,y:p.y+90+Math.random()*120})});deOverlap(16)}
+  refresh();showDetail(an);
+  toast(pick.length===1?`已加入「${pick[0].name}」；雙擊可再展開它的董監事`:`已加入 ${pick.length} 家同棟企業`);
 }
 
 /* ---------- 起點查詢 ---------- */
