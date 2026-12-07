@@ -547,6 +547,27 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 .bo{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--gl);border-radius:8px;background:#0a1530}
 .bo b{display:block;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bo small{display:block;font-size:11.5px;color:var(--mute)}
 .bo button{height:28px;padding:0 12px;font-size:12px}
+.tly{display:flex;align-items:flex-end;gap:3px;height:92px;padding:10px 12px 0;overflow-x:auto;background:#0b1631;border-bottom:1px solid var(--gl)}
+.tly .yb{flex:1 0 26px;max-width:46px;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0;border:0;background:transparent;border-radius:4px}
+.tly .yb .bar{flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-start;border-radius:3px 3px 0 0;overflow:hidden;opacity:.85}
+.tly .yb .bar i{display:block;width:100%;min-height:2px}
+.tly .yb small{font-size:10.5px;color:var(--mute);text-align:center;padding:3px 0}
+.tly .yb:hover .bar,.tly .yb.on .bar{opacity:1;box-shadow:0 0 0 1.5px var(--gold2)}.tly .yb.on small{color:var(--gold2);font-weight:700}
+.tlyl{display:flex;justify-content:space-between;padding:4px 12px 8px;font-size:11px;color:var(--mute);background:#0b1631;border-bottom:1px solid var(--gl)}.tlyl a{color:var(--gold2);cursor:pointer}
+.tll{padding:4px 12px 10px 12px}
+.tlyr{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:10px;padding:12px 0 6px;background:#091431}
+.tlyr b{font-size:22px;color:var(--gold2);font-weight:900}.tlyr span{font-size:12px;color:var(--mute)}
+.tli{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:8px 0 8px 0;border-left:2px solid #22355f;margin-left:30px;padding-left:16px}
+.tli::before{content:"";position:absolute;left:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--tc);box-shadow:0 0 0 3px #091431,0 0 10px var(--tc)}
+.tld{font-size:14px;font-weight:700;color:#fff;margin-left:-100px;width:76px;text-align:right;padding-right:14px}.tld small{display:block;font-size:10px;color:var(--mute);font-weight:400}
+.tli{grid-template-columns:minmax(0,1fr) auto}.tli .tld{position:absolute;left:-2px;transform:translateX(-100%);top:8px;margin:0;width:auto;padding-right:12px}
+.tll{padding-left:62px}
+.tlh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tlt{font-size:11px;font-weight:700;color:#0b1630;background:var(--tc);border-radius:999px;padding:1px 8px}
+.tlh a.jump{color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline dotted #8797b3}.tlh a.jump:hover{color:var(--gold2)}
+.tln{font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.5}.tln b{margin-left:8px;color:#fff;font-variant-numeric:tabular-nums}
+.tls{font-size:11.5px;color:var(--mute);margin-top:1px}
+.tli>a.ext{align-self:start;margin-top:2px}
 </style>
 </head>
 <body>
@@ -708,7 +729,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
         <hr><div class="t">圖面</div>
         <button data-x="png">PNG 圖片</button><button data-x="jpg">JPG 圖片</button><button data-x="pdf">PDF 文件</button>
         <hr><div class="t">資料</div>
-        <button data-x="nodes">公司與人物清單 CSV</button><button data-x="edges">關係明細 CSV</button><button data-x="pcc">採購案件清單 CSV</button><button data-x="pd">政治獻金清單 CSV</button>
+        <button data-x="nodes">公司與人物清單 CSV</button><button data-x="edges">關係明細 CSV</button><button data-x="pcc">採購案件清單 CSV</button><button data-x="tl">大事記清單 CSV</button><button data-x="pd">政治獻金清單 CSV</button>
         <hr><div class="t">圖檔</div>
         <button data-x="json">儲存圖檔 JSON</button><button data-x="load">開啟圖檔 JSON</button>
       </div>
@@ -756,12 +777,14 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
     <button data-t="groups">集團 <i id="tG">0</i></button>
     <button data-t="pcc">採購 <i id="tP">0</i></button>
     <button data-t="pd">獻金 <i id="tD">0</i></button>
+    <button data-t="tl">大事記 <i id="tTl">0</i></button>
     <button data-t="table">節點清單 <i id="tC">0</i></button>
   </div>
   <div class="pane on" id="p-detail"><div class="blank">點選圖上的公司、人物或地址，<br>這裡會顯示登記資料與相連關係。</div></div>
   <div class="pane" id="p-groups"></div>
   <div class="pane" id="p-pcc"></div>
   <div class="pane" id="p-pd"></div>
+  <div class="pane" id="p-tl"></div>
   <div class="pane" id="p-table"></div>
 </aside>
 </div>
@@ -872,6 +895,19 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <tr><td>擔心資料過時，要抓最新的</td><td>「補查 ▾」→「抓取最新資料，全部重新查詢」（清除暫存後重查，較慢）</td></tr>
 <tr><td>只重新查一家公司</td><td>點該公司，右側明細按「重新查詢」；或右鍵選「重新查詢董監事」。會向資料來源重新抓這家公司的最新資料，並重查它的採購與獻金</td></tr></table>
 <p>重新查詢整張圖時，手動做的展開、刪除與堆疊會重設，原圖可按「復原」找回。查詢期間圖面上方會顯示「查詢中」，看到綠色「查詢完成」才代表資料齊全。</p></section>
+<section id="h-timeline" data-t="大事記"><h3>大事記</h3>
+<p>右側「大事記」分頁把圖上所有有日期的資料依時間排列，方便看出先後順序，例如「先捐獻、後得標」或「董監事卸任後才得標」。</p>
+<table><tr><th>事件類型</th><th>日期來源</th></tr>
+<tr><td>公司設立／登記變更</td><td>商工登記的核准設立日期、最後核准變更日期</td></tr>
+<tr><td>董監事卸任</td><td>g0v 偵測到董監事名單異動的資料彙整日（可能晚於實際變更日）</td></tr>
+<tr><td>採購公告／得標</td><td>政府電子採購網公告日期；得標並列出總決標金額</td></tr>
+<tr><td>政治獻金</td><td>捐贈日期；屬於群聚捐獻者加註「群聚 #編號」</td></tr></table>
+<ul><li>上方長條圖是各年度的事件數，顏色代表類型；點長條只看該年度。</li>
+<li>可依類型篩選（全部、公司登記、採購、得標、政治獻金）、輸入關鍵字、切換「由新到舊／由舊到新」。</li>
+<li>勾選「只看選取節點」，再到圖上框選幾家公司或人物，就只顯示它們的大事記。</li>
+<li>點對象名稱跳到圖上節點；點「來源 ↗」開啟原始資料。</li>
+<li>下載選單的「大事記清單 CSV」可匯出全部事件。</li></ul>
+<p class="tip">時間先後只是線索，不代表因果關係，請自行到原始資料進一步查詢確認。</p></section>
 <section id="h-download" data-t="下載與存檔"><h3>下載與存檔</h3>
 <p>右上角「下載」：圖面（PNG、JPG、PDF，白底，附案件名稱、產出時間、資料來源、圖例與查證提醒）；公司與人物清單、關係明細、採購案件清單、政治獻金清單（CSV，可用 Excel 開啟）；圖檔 JSON（可再開啟接續分析）。圖面太大時解析度會自動調降。</p></section>
 <section id="h-data" data-t="資料連線"><h3>資料連線</h3>
@@ -906,7 +942,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.16.0',BUILD='2026-12-05';
+const VERSION='1.17.0',BUILD='2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1574,7 +1610,7 @@ function act(n,a){
 }
 
 /* ---------- 右側檢視器 ---------- */
-let userTab=false;function tab(t){app.classList.toggle('wide',t==='pcc'||t==='pd');setTimeout(()=>cy.resize(),240);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='groups')renderGroups();if(t==='table')renderTable();if(t==='pcc')renderPcc();if(t==='pd')renderPd();if(mq.matches&&userTab)togglePanel('right',true);else if(!mq.matches&&app.classList.contains('noright')&&userTab)togglePanel('right',true)}
+let userTab=false;function tab(t){app.classList.toggle('wide',t==='pcc'||t==='pd'||t==='tl');setTimeout(()=>cy.resize(),240);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='groups')renderGroups();if(t==='table')renderTable();if(t==='pcc')renderPcc();if(t==='pd')renderPd();if(t==='tl')tlRender();if(mq.matches&&userTab)togglePanel('right',true);else if(!mq.matches&&app.classList.contains('noright')&&userTab)togglePanel('right',true)}
 $$('#tabs button').forEach(b=>b.onclick=()=>{userTab=false;tab(b.dataset.t)});
 function clearDetail(){$('#p-detail').innerHTML='<div class="blank">點選圖上的公司、人物或地址，<br>這裡會顯示登記資料與相連關係。</div>';cy.elements().removeClass('faded')}
 function showDetail(el){
@@ -2248,6 +2284,65 @@ function addBldCompany(an,bans){
   toast(pick.length===1?`已加入「${pick[0].name}」；雙擊可再展開它的董監事`:`已加入 ${pick.length} 家同棟企業`);
 }
 
+
+/* ---------- 大事記：所有有日期的資料依時序排列 ---------- */
+const TLT={
+  setup:{t:'公司設立',c:'#7fb0ff'},chg:{t:'登記變更',c:'#a5b4fc'},left:{t:'董監事卸任',c:'#cbd5e1'},
+  bid:{t:'採購公告',c:'#f5c842'},win:{t:'得標',c:'#f2d896'},don:{t:'政治獻金',c:'#ff8fa3'}};
+let tlType='all',tlAsc=false,tlQ='',tlSel=false,tlYear='';
+const isoD=s=>{if(!s)return'';s=String(s).trim();let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return`${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`;m=s.match(/^(\d{4})(\d{2})(\d{2})$/);if(m)return`${m[1]}-${m[2]}-${m[3]}`;return''};
+function tlEvents(){
+  const E=[],seen=new Set();const push=e=>{if(!e.d)return;const k=[e.ty,e.d,e.nid,e.title].join('|');if(seen.has(k))return;seen.add(k);E.push(e)};
+  const scope=tlSel&&cy.$('node:selected').nonempty()?new Set(cy.$('node:selected').map(n=>n.id())):null;
+  const inScope=id=>!scope||scope.has(id);
+  cy.nodes('[kind="company"]').forEach(n=>{const b=n.data('ban');if(!b||!inScope(n.id()))return;const nm=n.data('name');const g=G0C.get(b)||{};
+    if(g.setup)push({ty:'setup',d:isoD(g.setup),nid:n.id(),who:nm,title:'核准設立',sub:[g.org,g.cap&&`資本額 ${Number(String(g.cap).replace(/,/g,''))?Number(String(g.cap).replace(/,/g,'')).toLocaleString('zh-TW')+' 元':g.cap}`].filter(Boolean).join('・'),url:U.findbiz(b)});
+    if(g.chg)push({ty:'chg',d:isoD(g.chg),nid:n.id(),who:nm,title:'最後核准變更',sub:g.status||'',url:U.g0vChg(b)});
+    (HIST.get(b)||[]).forEach(x=>{if(x.left)push({ty:'left',d:isoD(x.left),nid:n.id(),who:nm,title:`${x.name} 卸任${x.title||'董監事'}`,sub:x.corp?`代表法人：${x.corp}`:'依 g0v 異動紀錄（資料彙整日）',url:U.g0vChg(b),pid:'P:'+x.name})});
+    const pc=PCC.get(b);if(pc&&pc.recs)pc.recs.forEach(r=>{const won=r.role==='得標';push({ty:won?'win':'bid',d:isoD(r.date),nid:n.id(),who:nm,title:r.title||'（未命名標案）',sub:[r.type,r.unit,won?'得標':r.role].filter(Boolean).join('・'),amt:won?r.award:null,url:r.url||(r.uid&&r.job?U.pccTender(r.uid,r.job):'')})});
+    const pd=PDC.get(b);if(pd&&pd.recs)pd.recs.forEach(r=>push({ty:'don',d:isoD(r.ad),nid:n.id(),who:nm,title:`捐贈 ${r.to}`,sub:r.elec,amt:r.amt,url:U.pdBiz(b),cl:DCL.filter(c=>c.to===r.to&&c.donors.some(d=>d.id===n.id())).map(c=>c.no)}));
+  });
+  const ppl=new Set();cy.nodes('[kind="person"]').forEach(n=>{if(!inScope(n.id()))return;const nm=n.data('name');if(ppl.has(nm))return;ppl.add(nm);const o=PDP.get(nm);if(o&&o.recs)o.recs.forEach(r=>push({ty:'don',d:isoD(r.ad),nid:n.id(),who:`${nm}${r.prefix?`（${r.prefix}）`:''}`,title:`捐贈 ${r.to}`,sub:r.elec,amt:r.amt,url:r.key?U.pdInd(r.key):U.ardata,cl:DCL.filter(c=>c.to===r.to&&c.donors.some(d=>d.name===nm)).map(c=>c.no)}))});
+  return E;
+}
+function tlRender(){
+  const p=$('#p-tl');if(!p)return;
+  const all=tlEvents();
+  const cnt={};all.forEach(e=>cnt[e.ty]=(cnt[e.ty]||0)+1);
+  let L=all.filter(e=>(tlType==='all'||e.ty===tlType||(tlType==='proc'&&(e.ty==='bid'||e.ty==='win'))||(tlType==='reg'&&['setup','chg','left'].includes(e.ty))));
+  if(tlQ){const q=tlQ.toLowerCase();L=L.filter(e=>(e.who+' '+e.title+' '+e.sub).toLowerCase().includes(q))}
+  // 年度分布
+  const years=[...new Set(all.map(e=>e.d.slice(0,4)))].sort();
+  const byY={};L.forEach(e=>{const y=e.d.slice(0,4);(byY[y]=byY[y]||{});byY[y][e.ty]=(byY[y][e.ty]||0)+1});
+  const mx=Math.max(1,...years.map(y=>Object.values(byY[y]||{}).reduce((a,b)=>a+b,0)));
+  if(tlYear)L=L.filter(e=>e.d.startsWith(tlYear));
+  L.sort((a,b)=>tlAsc?(a.d<b.d?-1:a.d>b.d?1:0):(a.d<b.d?1:a.d>b.d?-1:0));
+  const order=['setup','chg','left','bid','win','don'];
+  const chart=years.length?`<div class="tly">${years.map(y=>{const o=byY[y]||{};const tot=Object.values(o).reduce((a,b)=>a+b,0);
+      return`<button class="yb${tlYear===y?' on':''}" data-y="${y}" title="${y} 年：${tot} 件（點一下只看這一年）"><span class="bar">${order.filter(k=>o[k]).map(k=>`<i style="height:${o[k]/mx*100}%;background:${TLT[k].c}"></i>`).join('')}</span><small>${String(+y-1911)}</small></button>`}).join('')}</div><div class="tlyl"><span>民國年</span>${tlYear?`<a data-y="">顯示全部年度 ×</a>`:'<span>點長條只看該年度</span>'}</div>`:'';
+  const chips=[['all','全部',all.length],['reg','公司登記',(cnt.setup||0)+(cnt.chg||0)+(cnt.left||0)],['proc','採購',(cnt.bid||0)+(cnt.win||0)],['win','得標',cnt.win||0],['don','政治獻金',cnt.don||0]];
+  let lastY='',h='';
+  for(const e of L.slice(0,800)){const y=e.d.slice(0,4);if(y!==lastY){h+=`<div class="tlyr"><b>${+y-1911}</b><span>民國 ${+y-1911} 年・${y}</span></div>`;lastY=y}
+    const T=TLT[e.ty];
+    h+=`<div class="tli" style="--tc:${T.c}"><div class="tld">${esc(roc(e.d).slice(String(+y-1911).length+1))}<small>${esc(e.d)}</small></div><div class="tlb"><div class="tlh"><span class="tlt">${T.t}</span>${(e.cl||[]).length?`<span class="dfl hot">群聚 #${e.cl.join('、#')}</span>`:''}<a class="jump" data-j="${esc(e.nid)}">${esc(e.who)}</a></div><div class="tln">${esc(e.title)}${e.amt?`<b>${Number(e.amt).toLocaleString('zh-TW')} 元</b>`:''}</div>${e.sub?`<div class="tls">${esc(e.sub)}</div>`:''}</div>${e.url?`<a class="ext" href="${esc(e.url)}" target="_blank" rel="noopener" title="開啟資料來源">來源 ↗</a>`:'<span></span>'}</div>`}
+  const selN=cy.$('node:selected').length;
+  p.innerHTML=`<div class="psum">${[['setup','公司設立'],['bid','採購公告'],['win','得標'],['don','政治獻金']].map(([k,t])=>`<div><span>${t}</span><b style="color:${TLT[k].c}">${cnt[k]||0}</b></div>`).join('')}</div>
+  <div class="pbar"><input type="text" id="tlq" placeholder="篩選公司、人名、標案、受贈對象" value="${esc(tlQ)}"><button id="tlSort" title="切換排序">${tlAsc?'由舊到新 ↓':'由新到舊 ↑'}</button></div>
+  <div class="pbar chipset">${chips.map(([v,t,n])=>`<button data-tt="${v}" class="${tlType===v?'on':''}">${t} ${n}</button>`).join('')}<label class="tg" style="margin-left:auto;font-size:12px;white-space:nowrap;gap:8px" title="只顯示圖上已選取節點的大事記">只看選取節點${selN?`（${selN}）`:''}<input type="checkbox" id="tlSel" ${tlSel?'checked':''}></label></div>
+  ${chart}
+  ${L.length?`<div class="tll">${h}</div>${L.length>800?`<div class="blank">僅顯示前 800 筆，請用篩選縮小範圍</div>`:''}`:`<div class="blank">${all.length?'沒有符合篩選條件的事件':'圖上的公司尚無有日期的資料。採購與政治獻金查詢完成後會自動加入。'}</div>`}
+  <div class="note" style="padding:8px 12px 14px">日期來源：公司設立與變更取自商工登記（g0v 彙整）；董監事卸任日為 g0v 偵測到異動的資料彙整日，可能晚於實際變更日；採購為公告日期；政治獻金為捐贈日期。各筆資料請點「來源」自行查證確認。</div>`;
+  p.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{tlType=b.dataset.tt;tlRender()});
+  p.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{tlYear=tlYear===b.dataset.y?'':b.dataset.y;tlRender()});
+  $('#tlSort').onclick=()=>{tlAsc=!tlAsc;tlRender()};
+  $('#tlSel').onchange=e=>{tlSel=e.target.checked;tlRender()};
+  const q=$('#tlq');q.oninput=()=>{tlQ=q.value.trim();tlRender();const n=$('#tlq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  p.querySelectorAll('a.ext').forEach(a=>a.onclick=e=>e.stopPropagation());
+  p.querySelectorAll('a.jump').forEach(a=>a.onclick=e=>{e.stopPropagation();const n=cy.getElementById(a.dataset.j);if(n.empty())return toast('此節點已不在圖上');cy.$(':selected').unselect();n.select();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),.9),duration:280});    let k=0;const bl=setInterval(()=>{n.style('underlay-opacity',k%2?.3:.8);if(++k>5){clearInterval(bl);n.removeStyle('underlay-opacity')}},200)});
+  $('#tTl').textContent=all.length;
+}
+cy.on('select unselect','node',()=>{if(tlSel&&$('#p-tl').classList.contains('on')){clearTimeout(tlRender._t);tlRender._t=setTimeout(tlRender,120)}});
+
 /* ---------- 起點查詢 ---------- */
 function setCase(t){$('#caseName').textContent=t||'尚未查詢'}
 function reset(){relayoutPending=false;PEND.clear();markPending();if(mq.matches){app.classList.remove('showleft');panelState()}if(!opt('append')){snapshot();cy.elements().remove();groups=[];clearDetail()}cy.nodes('.seed').removeClass('seed');$('#results').innerHTML=''}
@@ -2361,7 +2456,7 @@ function refresh(){
   $('#tG').textContent=groups.length;$('#tC').textContent=cy.nodes().not('[kind="group"]').length;
   $('#empty').style.display=cy.nodes().length?'none':'grid';
   if(!$('#bLbl').classList.contains('on'))cy.edges().addClass('nolbl');
-  if($('#p-groups').classList.contains('on'))renderGroups();if($('#p-table').classList.contains('on'))renderTable();if($('#p-pcc').classList.contains('on'))renderPcc();if($('#p-pd').classList.contains('on'))renderPd();
+  if($('#p-groups').classList.contains('on'))renderGroups();if($('#p-table').classList.contains('on'))renderTable();if($('#p-tl').classList.contains('on'))tlRender();else if($('#tTl'))$('#tTl').textContent=tlEvents().length;if($('#p-pcc').classList.contains('on'))renderPcc();if($('#p-pd').classList.contains('on'))renderPd();
   srcLine();
 }
 
@@ -2418,6 +2513,10 @@ async function doExport(x){
       const rows=[['日期','公司','統一編號','標案名稱','標案案號','機關','臺北市機關','公告類型','標的分類','角色','總決標金額','預算金額','公告則數','原始公告網址']];
       pccRows().sort((a,b)=>a.date<b.date?1:-1).forEach(r=>rows.push([r.date,r.comp,r.ban,r.title,r.job,r.unit,r.tp?'是':'否',r.type,r.cat,r.role,r.award??'',r.budget??'',r.ann,r.url]));
       if(rows.length<2)return warn('目前沒有採購案件資料');download(csvBlob(rows),fname('csv','_採購案件'));
+    }else if(x==='tl'){
+      const rows=[['日期（民國）','日期（西元）','類型','對象','事件','說明','金額','群聚捐獻編號','資料來源']];
+      tlEvents().sort((a,b)=>a.d<b.d?-1:1).forEach(e=>rows.push([roc(e.d),e.d,TLT[e.ty].t,e.who,e.title,e.sub||'',e.amt||'',(e.cl||[]).map(n=>'#'+n).join(' '),e.url||'']));
+      if(rows.length<2)return warn('目前沒有有日期的資料');download(csvBlob(rows),fname('csv','_大事記'));
     }else if(x==='pd'){
       const rows=[['日期（民國）','日期（西元）','捐贈人','類型','統一編號／身分證前三碼','受贈對象','選舉','金額','群聚捐獻編號']];
       pdRows().sort((a,b)=>a.ad<b.ad?1:-1).forEach(r=>rows.push([r.roc,r.ad,r.donor,r.dtype,r.id,r.to,r.elec,r.amt,DCL.filter(c=>c.to===r.to&&c.donors.some(d=>d.id===r.nid)).map(c=>'#'+c.no).join(' ')]));
