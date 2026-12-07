@@ -942,7 +942,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.17.0',BUILD='2026-12-07';
+const VERSION='1.18.0',BUILD='2026-12-07';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1515,15 +1515,44 @@ function runLayout(name=opt('layout'),fit=true){
     grid:{name:'grid',avoidOverlap:true,avoidOverlapPadding:14*k,condense:false,nodeDimensionsIncludeLabels:true}};
   if(name!=='cose'){lay({...L[name],fit:false});restoreG();deOverlap(14*k);if(fit)smartFit();return}
   const nodes=cy.nodes().not('[kind="group"]'),tries=nodes.length<120?6:nodes.length<300?3:1;let best=null;
+  // 目標長寬比：接近畫布比例，但限制在 1～1.5 之間（盡量接近正方形）
+  const tgt=Math.min(1.5,Math.max(1,(cy.width()||1200)/Math.max(1,cy.height()||800)));
+  const aspectPen=()=>{const bb=nodes.boundingBox();const r=Math.max(1,bb.w)/Math.max(1,bb.h);return{bb,dev:Math.abs(Math.log(r/tgt))}};
+  const GRAV=[1.1/k,3/k,6/k];
   for(let t=0;t<tries;t++){
-    lay({...L.cose,randomize:t>0,fit:false});
-    const bb=cy.elements().boundingBox(),ratio=Math.max(bb.w,bb.h)/Math.max(1,Math.min(bb.w,bb.h));
-    const score=overlaps()*1e7+bb.w*bb.h/Math.max(1,nodes.length)*(ratio>2.2?ratio:1);
+    lay({...L.cose,randomize:t>0,gravity:GRAV[t%3],fit:false});
+    const {bb,dev}=aspectPen();
+    const score=overlaps()*1e7+bb.w*bb.h/Math.max(1,nodes.length)*Math.pow(1+2*dev,2);
     if(!best||score<best.score)best={score,pos:nodes.map(n=>[n,{...n.position()}])};
   }
   cy.batch(()=>best.pos.forEach(([n,p])=>n.position(p)));
+  squareUp(nodes,tgt,L.cose);
   restoreG();deOverlap(16*k);
   if(fit)smartFit();
+}
+// 長寬比調整：太長或太寬時，沿長邊壓縮、短邊拉開，再以力導向微調，讓整體接近目標比例
+function squareUp(nodes,tgt,coseOpt){
+  for(let pass=0;pass<2;pass++){
+    const bb=nodes.boundingBox(),r=Math.max(1,bb.w)/Math.max(1,bb.h);
+    if(r/tgt<1.35&&tgt/r<1.35)return;
+    const s=Math.min(2.6,Math.max(1/2.6,Math.sqrt(tgt/r))),cx=(bb.x1+bb.x2)/2,cy0=(bb.y1+bb.y2)/2;
+    cy.batch(()=>nodes.forEach(n=>{if(n.locked())return;const p=n.position();
+      // 加入些微垂直於長邊的偏移，避免節點擠在同一直線上
+      let hsh=pass*11;for(const ch of n.id())hsh=(hsh*31+ch.charCodeAt(0))%9973;const j=((hsh%13)-6)*7;
+      n.position({x:cx+(p.x-cx)*s+(r<tgt?j:0),y:cy0+(p.y-cy0)/s+(r>tgt?j:0)})}));
+    cy.elements().not('[kind="group"]').layout({...coseOpt,randomize:false,fit:false,numIter:900,gravity:(coseOpt.gravity||1)*2.5,componentSpacing:(coseOpt.componentSpacing||80)*.7}).run();
+  }
+  foldLong(nodes,tgt);
+}
+// 仍然過長（例如一條長鏈）時，像蛇形一樣折成幾欄（或幾列），相鄰節點仍保持靠近
+function foldLong(nodes,tgt){
+  const bb=nodes.boundingBox(),r=Math.max(1,bb.w)/Math.max(1,bb.h);
+  if(r/tgt<1.6&&tgt/r<1.6)return;
+  const tall=r<tgt,c=Math.max(2,Math.round(Math.sqrt(tall?tgt/r:r/tgt)));
+  const A=tall?'y':'x',B=tall?'x':'y',lenA=tall?bb.h:bb.w,lenB=tall?bb.w:bb.h,a0=tall?bb.y1:bb.x1,b0=tall?bb.x1:bb.y1;
+  const seg=lenA/c,gap=Math.max(160,lenB*.25);
+  cy.batch(()=>nodes.forEach(n=>{if(n.locked())return;const p=n.position();const t=p[A]-a0;const band=Math.min(c-1,Math.floor(t/seg));let w=t-band*seg;if(band%2)w=seg-w;
+    const q={};q[A]=a0+w;q[B]=p[B]+band*(lenB+gap);n.position(q)}));
 }
 $('#bSpread').onclick=()=>{if(!cy.nodes().length)return toast('圖上還沒有節點');snapshot();
   const sel=$('#spacing'),i=sel.selectedIndex;
