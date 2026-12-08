@@ -725,9 +725,13 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
     <div class="menu" id="mExp">
       <button class="pri" id="bExp"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>下載</button>
       <div class="dd">
+        <label>範圍<select id="expRange"><option value="all">全圖</option><option value="view">目前畫面（看到的範圍）</option><option value="sel">只含選取的節點</option></select></label>
         <label>解析度<select id="expScale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label>
+        <label class="tg" style="padding:6px 12px;font-size:12.5px">含連線文字<input type="checkbox" id="expLbl" checked></label>
+        <label class="tg" style="padding:6px 12px;font-size:12.5px">集團框只畫外框（較清楚）<input type="checkbox" id="expGrpLine" checked></label>
         <hr><div class="t">圖面</div>
-        <button data-x="png">PNG 圖片</button><button data-x="jpg">JPG 圖片</button><button data-x="pdf">PDF 文件</button>
+        <button data-x="png">PNG 圖片</button><button data-x="jpg">JPG 圖片</button><button data-x="pdf">PDF 文件（單頁）</button>
+        <button data-x="pdfTiles"><b>大圖分頁 PDF（A3，每頁清楚可讀）</b><small style="display:block;font-size:11px;color:var(--mute);font-weight:400">第 1 頁為全圖總覽與頁碼索引，之後逐區放大</small></button>
         <hr><div class="t">資料</div>
         <button data-x="nodes">公司與人物清單 CSV</button><button data-x="edges">關係明細 CSV</button><button data-x="pcc">採購案件清單 CSV</button><button data-x="tl">大事記清單 CSV</button><button data-x="pd">政治獻金清單 CSV</button>
         <hr><div class="t">圖檔</div>
@@ -909,6 +913,11 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <li>下載選單的「大事記清單 CSV」可匯出全部事件。</li></ul>
 <p class="tip">時間先後只是線索，不代表因果關係，請自行到原始資料進一步查詢確認。</p></section>
 <section id="h-download" data-t="下載與存檔"><h3>下載與存檔</h3>
+<p><b>圖很大時怎麼下載才看得清楚：</b></p>
+<ul><li><b>大圖分頁 PDF（A3，每頁清楚可讀）</b>：第 1 頁是全圖總覽，上面用格線標出 A1、A2…；之後每頁放大一個區域，頁面四周標示上下左右的相鄰頁碼，適合列印或簽陳附件。空白區域不出頁。</li>
+<li><b>範圍「目前畫面」</b>：先把圖縮放、移動到想要的區域，再下載，只輸出看到的範圍。</li>
+<li><b>範圍「只含選取的節點」</b>：先框選重點公司與人物，只輸出它們和彼此之間的關係。</li>
+<li><b>含連線文字</b>：節點很多時預設關閉，避免文字擠成一團；<b>集團框只畫外框</b>：避免多個集團色塊疊在一起變得混濁。</li></ul>
 <p>右上角「下載」：圖面（PNG、JPG、PDF，白底，附案件名稱、產出時間、資料來源、圖例與查證提醒）；公司與人物清單、關係明細、採購案件清單、政治獻金清單（CSV，可用 Excel 開啟）；圖檔 JSON（可再開啟接續分析）。圖面太大時解析度會自動調降。</p></section>
 <section id="h-data" data-t="資料連線"><h3>資料連線</h3>
 <p>不需任何設定即可使用 g0v 公司資料、採購與政治獻金資料。若要以經濟部商工登記 API 的官方即時資料為準，請由管理者部署代理程式（Cloudflare Worker），把網址填入左側「資料連線 → 代理網址」，格式為 <code>https://&lt;代理網址&gt;/?url={url}</code>，再按「測試連線」。頂部的燈號顯示各資料來源的連線狀態：綠色正常、紅色失敗、黃色尚未使用。</p></section>
@@ -942,7 +951,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='1.18.0',BUILD='2026-12-07';
+const VERSION='1.19.0',BUILD='2026-12-08';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1229,6 +1238,9 @@ const STYLE=[
   {selector:'edge[kind="don"]',style:{'line-color':'#f43f5e',width:'data(w)','target-arrow-shape':'triangle','target-arrow-color':'#f43f5e','arrow-scale':.9,color:'#9f1239','text-border-color':'#fecdd3','line-opacity':.8}},
   {selector:'edge[kind="don"].dcl',style:{'line-color':'#ff2e63','target-arrow-color':'#ff2e63','line-opacity':1,'underlay-color':'#ff2e63','underlay-opacity':.28,'underlay-padding':5,color:'#fff','text-background-color':'#e11d48','text-border-color':'#fecdd3','font-weight':700}},
   {selector:'edge.nolbl',style:{label:''}},
+  {selector:'edge.xnolbl',style:{label:''}},
+  {selector:'node[kind="group"].xline',style:{'background-opacity':0,'border-width':2.5,'border-style':'dashed','border-opacity':.9}},
+  {selector:'.xhide',style:{display:'none'}},
   {selector:'node:selected',style:{'underlay-color':'#f59e0b','underlay-opacity':.45,'underlay-padding':4}},
   {selector:'node[kind="group"]:selected',style:{'underlay-opacity':0,'border-width':3,'border-color':'#f2d896','border-opacity':1}},
   {selector:'node.homo',style:{color:'#b45309','text-background-color':'#fff7e6'}},
@@ -1527,8 +1539,18 @@ function runLayout(name=opt('layout'),fit=true){
   }
   cy.batch(()=>best.pos.forEach(([n,p])=>n.position(p)));
   squareUp(nodes,tgt,L.cose);
+  cohere(gpar);
   restoreG();deOverlap(16*k);
   if(fit)smartFit();
+}
+// 集團成員往集團中心靠攏，只連到該成員的人物、門牌一起移動，讓集團框小而不互相重疊
+function cohere(gpar){
+  const by=new Map();gpar.forEach(([id,p])=>{const n=cy.getElementById(id);if(n.empty())return;if(!by.has(p))by.set(p,[]);by.get(p).push(n)});
+  const moved=new Set();
+  for(const ms of by.values()){if(ms.length<2)continue;
+    const cx=ms.reduce((a,n)=>a+n.position('x'),0)/ms.length,cyy=ms.reduce((a,n)=>a+n.position('y'),0)/ms.length;
+    ms.forEach(n=>{if(n.locked()||moved.has(n.id()))return;const p=n.position(),dx=(cx-p.x)*.55,dy=(cyy-p.y)*.55;n.position({x:p.x+dx,y:p.y+dy});moved.add(n.id());
+      n.neighborhood('node').forEach(m=>{if(moved.has(m.id())||m.locked()||m.degree(false)!==1)return;const q=m.position();m.position({x:q.x+dx,y:q.y+dy});moved.add(m.id())})})}
 }
 // 長寬比調整：太長或太寬時，沿長邊壓縮、短邊拉開，再以力導向微調，讓整體接近目標比例
 function squareUp(nodes,tgt,coseOpt){
@@ -1547,10 +1569,12 @@ function squareUp(nodes,tgt,coseOpt){
 // 仍然過長（例如一條長鏈）時，像蛇形一樣折成幾欄（或幾列），相鄰節點仍保持靠近
 function foldLong(nodes,tgt){
   const bb=nodes.boundingBox(),r=Math.max(1,bb.w)/Math.max(1,bb.h);
-  if(r/tgt<1.6&&tgt/r<1.6)return;
+  if(r/tgt<2.2&&tgt/r<2.2)return;
+  // 只對「長鏈型」的圖折疊：節點不多、平均連線數低；一般網狀圖折疊會被切成兩半
+  const deg=nodes.length?nodes.connectedEdges().length/nodes.length:0;if(nodes.length>150||deg>1.6)return;
   const tall=r<tgt,c=Math.max(2,Math.round(Math.sqrt(tall?tgt/r:r/tgt)));
   const A=tall?'y':'x',B=tall?'x':'y',lenA=tall?bb.h:bb.w,lenB=tall?bb.w:bb.h,a0=tall?bb.y1:bb.x1,b0=tall?bb.x1:bb.y1;
-  const seg=lenA/c,gap=Math.max(160,lenB*.25);
+  const seg=lenA/c,gap=160;
   cy.batch(()=>nodes.forEach(n=>{if(n.locked())return;const p=n.position();const t=p[A]-a0;const band=Math.min(c-1,Math.floor(t/seg));let w=t-band*seg;if(band%2)w=seg-w;
     const q={};q[A]=a0+w;q[B]=p[B]+band*(lenB+gap);n.position(q)}));
 }
@@ -2494,12 +2518,27 @@ const seedName=()=>{const s=cy.nodes('.seed').first();return s.nonempty()?(s.dat
 const stamp=()=>{const d=new Date();return`${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`};
 const fname=(ext,suf='')=>`公司關聯圖_${String(seedName()).replace(/[\\/:*?"<>|\s]/g,'')}${suf}_${stamp()}.${ext}`;
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const bgBusy=()=>!!(($('#pccProg').textContent||'').trim()||($('#pdProg').textContent||'').trim()||busyFlag);
+const settle=ms=>new Promise(r=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(r)),ms));
+function expGuard(){if(bgBusy()&&!confirm('背景查詢尚未完成，圖上的公司卡片還會更新，現在下載可能有卡片沒畫出來。\n建議等圖面上方顯示「查詢完成」再下載。\n\n仍要現在下載嗎？'))throw new Error('已取消下載，請等查詢完成後再試');}
+function expPrep(){
+  cy.elements().removeClass('faded dim');
+  if(!opt('expLbl'))cy.edges().addClass('xnolbl');
+  if(opt('expGrpLine'))cy.nodes('[kind="group"]').addClass('xline');
+  const rg=opt('expRange');let hid=cy.collection();
+  if(rg==='sel'){const sel=cy.$('node:selected').not('[kind="group"]');if(!sel.length)throw new Error('「只含選取的節點」：請先在圖上點選或框選節點');
+    const keep=sel.union(sel.edgesWith(sel)).union(sel.parents());hid=cy.elements().not(keep);hid.addClass('xhide')}
+  return()=>{cy.edges().removeClass('xnolbl');cy.nodes('[kind="group"]').removeClass('xline');hid.removeClass('xhide')};
+}
 async function composite(){
   if(!cy.nodes().length)throw new Error('圖上沒有節點');
-  const t='light',bb0=cy.elements().boundingBox(),want=+opt('expScale');
-  const s=Math.max(.35,Math.min(want,Math.sqrt(48e6/Math.max(1,bb0.w*bb0.h)),11000/Math.max(1,bb0.w),11000/Math.max(1,bb0.h)));
-  if(s<want-.01)toast(`圖面較大，解析度自動調整為 ${s.toFixed(2)}×`);cy.elements().removeClass('faded');cy.$(':selected').unselect();
-  cy.elements().removeClass('dim');const uri=cy.png({full:true,scale:s,bg:'#ffffff'});
+  expGuard();const undoPrep=expPrep();const rg=opt('expRange');await settle(350);
+  const t='light',vis=cy.elements().not('.xhide'),bb0=rg==='view'?{w:cy.width()/cy.zoom(),h:cy.height()/cy.zoom()}:vis.boundingBox(),want=+opt('expScale');
+  const zf=rg==='view'?cy.zoom():1;
+  const s=Math.max(.35,Math.min(want,Math.sqrt(48e6/Math.max(1,bb0.w*bb0.h*zf*zf)),11000/Math.max(1,bb0.w*zf),11000/Math.max(1,bb0.h*zf)));
+  if(s<want-.01)toast(`圖面較大，解析度自動調整為 ${s.toFixed(2)}×；若要清楚列印，請改用「大圖分頁 PDF」`);
+  const selSave=cy.$(':selected');selSave.unselect();
+  let uri;try{uri=cy.png({full:rg!=='view',scale:s,bg:'#ffffff'})}finally{undoPrep();selSave.select()}
   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=uri});
   const u=s,head=86*u,foot=60*u,px=28*u,W=Math.max(img.width+px*2,1280*u),H=img.height+head+foot+20*u;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -2521,9 +2560,58 @@ async function composite(){
 const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const csvBlob=rows=>new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
 const groupOf=n=>{const p=n.parent();return p.nonempty()?'集團 '+p.id().slice(2):''};
+
+/* ---------- 大圖分頁 PDF：總覽頁＋逐區放大頁（A3 橫式） ---------- */
+async function exportTiles(){
+  if(!cy.nodes().length)throw new Error('圖上沒有節點');
+  expGuard();const undoPrep=expPrep();const selSave=cy.$(':selected');selSave.unselect();await settle(350);
+  const vp={zoom:cy.zoom(),pan:{...cy.pan()}};const vis=cy.elements().not('.xhide');
+  const bb=vis.boundingBox();const PW=2480,PH=1754,HEAD=112,FOOT=84,M=45;   // A3 橫式 150dpi
+  const areaW=PW-M*2,areaH=PH-HEAD-FOOT-M;const vw=cy.width(),vh=cy.height();
+  // 每頁約涵蓋 1700 圖面單位寬，列印在 A3 上節點文字約 3mm 高
+  const GW=Math.min(1700,Math.max(900,bb.w/Math.ceil(bb.w/1700))),Z=vw/GW,SC=Math.min(areaW/vw,areaH/vh);
+  const tw=GW,th=GW*vh/vw,cols=Math.max(1,Math.ceil(bb.w/tw)),rows=Math.max(1,Math.ceil(bb.h/th));
+  const nodePos=vis.nodes().not('[kind="group"]').map(n=>n.position());
+  const tiles=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x1=bb.x1+c*tw,y1=bb.y1+r*th;if(nodePos.some(q=>q.x>=x1&&q.x<x1+tw&&q.y>=y1&&q.y<y1+th))tiles.push({r,c,x1,y1})}
+  if(tiles.length>80&&!confirm(`全圖需要 ${tiles.length} 頁，檔案會很大。要繼續嗎？\n（可先用「只含選取的節點」或刪除部分節點縮小範圍）`)){undoPrep();selSave.select();return}
+  const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'l',unit:'mm',format:'a3',compress:true});
+  const page=(draw)=>{const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,PW,PH);
+    g.fillStyle='#08112a';g.fillRect(0,0,PW,HEAD-30);g.fillStyle='#d6b56b';g.fillRect(0,HEAD-30,PW,4);draw(g);
+    g.fillStyle='#08112a';g.fillRect(0,PH-FOOT+16,PW,FOOT);g.fillStyle='#d6b56b';g.fillRect(0,PH-FOOT+16,PW,3);
+    g.fillStyle='#ff8a8a';g.font=`20px ${FONT}`;g.textBaseline='middle';g.fillText('注意：董監事資料無身分證字號，姓名相同不代表同一人；同址不等於同一集團。本圖為篩選線索，使用者須自行進一步查詢確認。',M,PH-FOOT/2+12);
+    g.fillStyle='#f2d896';g.textAlign='right';g.fillText(`公司關聯圖譜 v${VERSION}｜${BUILD}｜產出 ${nowStr()}`,PW-M,PH-FOOT/2+12);g.textAlign='left';return cv};
+  const head=(g,t1,t2)=>{g.fillStyle='#fff';g.font=`700 33px ${FONT}`;g.textBaseline='middle';g.fillText(t1,M,(HEAD-30)/2);g.font=`21px ${FONT}`;g.textAlign='right';g.fillText(t2,PW-M,(HEAD-30)/2);g.textAlign='left'};
+  const img=uri=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=uri});
+  const caseN=$('#caseName').textContent,label=t=>`${String.fromCharCode(65+t.r%26)}${t.c+1}`;
+  try{
+    busy(true,'產生總覽頁…');
+    // 總覽頁
+    const os=Math.min(2,areaW/bb.w,(areaH-60)/bb.h);const ov=await img(cy.png({full:true,scale:os,bg:'#ffffff'}));
+    const ovW=ov.width,ovH=ov.height,ox=(PW-ovW)/2,oy=HEAD+50;
+    const cv0=page(g=>{head(g,`公司關聯圖譜｜${caseN}｜全圖總覽`,`共 ${tiles.length+1} 頁｜公司 ${$('#kC').textContent}・自然人 ${$('#kP').textContent}・關係 ${$('#kE').textContent}`);
+      g.fillStyle='#5b6476';g.font=`20px ${FONT}`;g.fillText('格線上的代號（A1、A2…）與頁碼（p.2、p.3…）對應後續頁面，每頁放大顯示該區域；沒有節點的區域不出頁。',M,HEAD+18);
+      g.drawImage(ov,ox,oy);const sx=ovW/bb.w,sy=ovH/bb.h;
+      g.lineWidth=2;g.strokeStyle='rgba(201,162,79,.85)';const fz=Math.max(13,Math.min(22,tw*sx/9));g.font=`700 ${fz}px ${FONT}`;
+      tiles.forEach((t,i)=>{const x=ox+(t.x1-bb.x1)*sx,y=oy+(t.y1-bb.y1)*sy,w=tw*sx,h=th*sy;g.strokeRect(x,y,w,h);const tx=`${label(t)}・p.${i+2}`;const mw=g.measureText(tx).width+10;g.fillStyle='rgba(8,17,42,.72)';g.fillRect(x+2,y+2,mw,fz+8);g.fillStyle='#f2d896';g.textBaseline='top';g.fillText(tx,x+7,y+6);g.textBaseline='middle'})});
+    pdf.addImage(cv0.toDataURL('image/jpeg',.85),'JPEG',0,0,420,297,undefined,'FAST');cv0.width=cv0.height=0;
+    // 逐區頁
+    for(let i=0;i<tiles.length;i++){const t=tiles[i];busy(true,`產生第 ${i+2}/${tiles.length+1} 頁…`);
+      cy.viewport({zoom:Z,pan:{x:-t.x1*Z,y:-t.y1*Z}});await settle(120);
+      const im=await img(cy.png({full:false,scale:SC,bg:'#ffffff'}));
+      const cv=page(g=>{head(g,`公司關聯圖譜｜${caseN}｜區域 ${label(t)}`,`第 ${i+2} / ${tiles.length+1} 頁｜列 ${String.fromCharCode(65+t.r%26)}・欄 ${t.c+1}`);
+        const x=(PW-im.width)/2,y=HEAD+10;g.drawImage(im,x,y);g.strokeStyle='#cbd5e1';g.lineWidth=2;g.strokeRect(x,y,im.width,im.height);
+        // 鄰頁提示
+        g.fillStyle='#5b6476';g.font=`19px ${FONT}`;const nb=(dr,dc)=>tiles.findIndex(o=>o.r===t.r+dr&&o.c===t.c+dc);
+        [[-1,0,'↑ 上方',PW/2,HEAD+28,'center'],[1,0,'↓ 下方',PW/2,y+im.height+28,'center'],[0,-1,'← 左方',M,y+im.height/2,'left'],[0,1,'右方 →',PW-M,y+im.height/2,'right']].forEach(([dr,dc,tx,px,py,al])=>{const k=nb(dr,dc);if(k<0)return;g.textAlign=al;g.fillStyle='rgba(255,255,255,.85)';const s2=`${tx}：第 ${k+2} 頁（${label(tiles[k])}）`;const w=g.measureText(s2).width;g.fillRect(al==='center'?px-w/2-8:al==='right'?px-w-8:px-8,py-15,w+16,30);g.fillStyle='#1d4ed8';g.fillText(s2,px,py);g.textAlign='left'})});
+      pdf.addPage('a3','l');pdf.addImage(cv.toDataURL('image/jpeg',.8),'JPEG',0,0,420,297,undefined,'FAST');cv.width=cv.height=0;
+    }
+    pdf.save(fname('pdf','_分頁'));toast(`已產生分頁 PDF，共 ${tiles.length+1} 頁`);
+  }finally{cy.viewport(vp);undoPrep();selSave.select();busy(false)}
+}
 async function doExport(x){
   $('#mExp').classList.remove('open');
   try{
+    if(x==='pdfTiles'){await exportTiles();return}
     if(x==='png'||x==='jpg'||x==='pdf'){
       busy(true,'產生圖檔中…');const cv=await composite();busy(false);
       const save=(b,n)=>b?download(b,n):warn('圖面過大，瀏覽器無法產生圖檔；請先刪除部分節點，或把解析度調為 1×');
@@ -2555,7 +2643,9 @@ async function doExport(x){
     }else if(x==='load')$('#fJson').click();
   }catch(e){busy(false);warn('下載失敗：'+e.message)}
 }
-$('#bExp').onclick=e=>{e.stopPropagation();$('#mExp').classList.toggle('open')};
+$('#bExp').onclick=e=>{e.stopPropagation();const m=$('#mExp');const open=!m.classList.contains('open');m.classList.toggle('open',open);if(open&&!m.dataset.touched){$('#expLbl').checked=cy.edges().length<=200}};
+['expLbl','expGrpLine','expRange'].forEach(id=>$('#'+id).addEventListener('change',()=>{$('#mExp').dataset.touched=1}));
+$('#mExp .dd').addEventListener('click',e=>{if(e.target.closest('label'))e.stopPropagation()});
 $$('#mExp [data-x]').forEach(b=>b.onclick=()=>doExport(b.dataset.x));
 $('#fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.elements))throw new Error('格式不符');snapshot();restore(j.elements);setCase(j.case||'');cy.fit(undefined,50);toast(`已開啟圖檔（儲存於 ${j.saved||'未知'}）`)}catch(err){warn('開啟失敗：'+err.message)}e.target.value=''};
 
