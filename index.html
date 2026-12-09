@@ -521,7 +521,7 @@ label.tg .eff{margin-left:auto}
 label.tg .eff+input{margin-left:0}
 .eff.live{color:#86d98b;border-color:#4caf5066;background:#4caf5014}
 .eff.fetch{color:#7fb0ff;border-color:#7fb0ff66;background:#7fb0ff14}
-.eff.rebuild{color:var(--gold2);border-color:#d6b56b77;background:#d6b56b14}
+.eff.rebuild{color:var(--mute);border-color:#ffffff2a;background:transparent;font-weight:600}
 .eff.rebuild.unap{color:#0b1630;background:var(--gold2);border-color:var(--gold2);animation:effp 1.6s ease-in-out infinite}
 @keyframes effp{50%{box-shadow:0 0 0 4px #d6b56b33}}
 label.f{display:flex;align-items:center;white-space:nowrap}label.f .eff{margin:0 0 0 4px;padding:0 4px;letter-spacing:0}
@@ -969,7 +969,7 @@ table.ptab.dcl a.jump:hover{color:var(--gold2)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.2.0',BUILD='2026-12-09';
+const VERSION='2.3.0',BUILD='2026-12-09';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cgraph.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cgraph.'+k,JSON.stringify(v))}catch(e){}}};
@@ -1421,6 +1421,7 @@ async function expandOne(n,what,all){
     const k=n.data('kind');
     if(what==='dir'){const b=n.data('ban');if(n.data('done')&&b){for(const k of [...cache.keys()])if(k.includes(b))cache.delete(k);PCC.delete(b);PDC.delete(b);n.data('done',false);toast('正在向資料來源重新查詢這家公司的最新資料')}await expandCompany(n);queuePcc();queuePd()}
     else if(what==='addrBld'){const own=n.connectedEdges().connectedNodes('[kind="company"][?addrDone]').first();await expandAddressOf(own.nonempty()?own.data('addr'):(n.data('query')||n.data('addr')),own.nonempty()?own:null,false,n,'bld')}
+    else if(what==='personAddr'){const cs=n.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]').filter(c=>c.data('ban')&&!c.data('addrDone'));let i=0;for(const c of cs.toArray()){busy(true,`查同址公司 ${++i}/${cs.length}：${c.data('name')}`);try{await expandAddress(c)}catch(e){warn(e.message)}}toast(cs.length?`已查詢 ${cs.length} 家公司的同址企業`:'這些公司都已查過同址企業')}
     else if(what==='addr'){if(k==='addr')await expandAddressOf(n.data('query')||n.data('addr'),null,all,n);else await expandAddress(n,all)}
     else if(what==='person'||k==='person')await expandPerson(n,all);
     else if(k==='company'){await expandCompany(n);if(!n.data('addrDone'))await expandAddress(n)}
@@ -1690,6 +1691,7 @@ function showDetail(el){
   let h=`<div class="dh">${B}${st}<h3>${esc(elName(el))}</h3><div class="sub num">${esc(sub)}</div></div>`;
   const btn=(a,t,p)=>`<button data-a="${a}"${p?' class="pri"':''}>${t}</button>`;
   if(k==='company')h+=`<div class="acts">${el.data('ban')?btn('dir',el.data('done')?'重新查詢':'展開董監事',!el.data('done'))+btn('addr','同址／同棟')+btn('seed','設為起點'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
+  if(k==='person'){const pc=el.connectedEdges('[kind="role"]').connectedNodes('[kind="company"]').filter(c=>c.data('ban'));const pn=pc.filter(c=>!c.data('addrDone')).length;h+=`<div class="acts">${btn('personAddr',pn?`查這些公司的同址企業（${pn} 家）`:`同址企業已全部查過（${pc.length} 家）`,pn>0)}</div>`}
   if(k==='person')h+=`<div class="acts">${btn('person',el.data('done')?'重新反查':'反查其他公司',!el.data('done'))}${el.data('found')>(el.data('total')||0)||el.data('total')>CAP()?btn('personAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div><div class="alert">以姓名比對，未經身分驗證，可能包含同名不同人。請以登記卷宗或其他資料確認。</div>`;
   if(k==='pol')h+=`<div class="acts">${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='pol'){const cl=dclOf(el.id());if(cl.length)h+=`<div class="alert" style="background:#e5484d22;border-color:#ff5c7a88;color:#ffd0d6"><b>⚑ 群聚捐獻 ${cl.length} 組</b><br>此受贈對象收到圖上彼此相關的多位捐贈者捐款。這只是態樣線索，請自行進一步查詢確認。</div>`+cl.map(c=>`<div class="blk"><h4>群聚 #${c.no}<span>${c.donors.length} 位・${c.total.toLocaleString('zh-TW')} 元</span></h4><div class="list">${c.donors.map(d=>`<a data-id="${esc(d.id)}">${esc(d.name)}<small>${d.kind==='company'?'公司':'個人'}</small></a>`).join('')}</div><p style="margin:8px 0 2px;font-size:12px;color:var(--ink2)">關係依據：${esc(c.reasons.join('；'))}</p><p style="margin:2px 0;font-size:12px;color:var(--ink2)">捐贈期間：${esc(roc(c.from))}${c.till!==c.from?' ～ '+esc(roc(c.till)):''}</p><div style="margin-top:4px">${dclFlags(c)}</div></div>`).join('')}
@@ -2189,7 +2191,7 @@ setInterval(busyTick,300);
 const EFF={
   live:{t:'即時',d:'改了馬上套用到目前的圖，不需重新查詢'},
   fetch:{t:'補查',d:'打開或調整後，系統會自動向資料來源補查目前圖上的公司或人物'},
-  rebuild:{t:'重查',d:'會影響要查哪些公司與關係；目前的圖需以新設定重新查詢才會反映'}
+  rebuild:{t:'改後重查',d:'這是設定類別的說明，不是狀態。改了這項設定，目前的圖要重新查詢才會反映；改過但還沒重查時，標籤會變成亮黃色閃爍的「未套用」'}
 };
 const SETEFF={depth:'rebuild',cap:'rebuild',maxn:'rebuild',autoPerson:'rebuild',autoAddr:'rebuild',withMgr:'rebuild',showFormer:'rebuild',addrScope:'rebuild',
   autoPcc:'fetch',pccMax:'fetch',autoPd:'fetch',pdPerson:'fetch',
@@ -2200,6 +2202,7 @@ const SETNAME={depth:'層數',cap:'單點上限',maxn:'全圖上限',autoPerson:
 const PEND=new Map();
 (()=>{
   const chip=(k)=>{const e=SETEFF[k];const s=document.createElement('span');s.className='eff '+e;s.dataset.k=k;s.textContent=EFF[e].t;s.title=EFF[e].d;return s};
+  const short=()=>$$('label.f .eff.rebuild').forEach(x=>x.textContent='重查');
   for(const k of Object.keys(SETEFF)){
     if(k==='addrScope'){const l=[...$$('label.f')].find(x=>x.textContent.includes('地址比對範圍'));if(l)l.appendChild(chip(k));continue}
     const el=$('#'+k);if(!el)continue;
@@ -2207,12 +2210,12 @@ const PEND=new Map();
     else{const l=document.querySelector(`label[for="${k}"]`);if(l)l.appendChild(chip(k))}
   }
   const leg=document.createElement('div');leg.className='efflg';
-  leg.innerHTML=`<span class="eff live">即時</span>立即套用 <span class="eff fetch">補查</span>自動補查 <span class="eff rebuild">重查</span>要重查`;
-  const h=[...$$('.sec .h')].find(x=>x.textContent.includes('展開參數'));if(h)h.after(leg);
+  leg.innerHTML=`<span class="eff live">即時</span>立即套用 <span class="eff fetch">補查</span>自動補查 <span class="eff rebuild">改後重查</span><span style="flex-basis:100%;margin-top:3px">標籤是設定類別，不代表沒查過。只有變成亮黃色閃爍的「<b style="color:var(--gold2)">未套用</b>」才表示改過還沒重查，請按圖上方黃色提示列的「重新查詢」。</span>`;
+  const h=[...$$('.sec .h')].find(x=>x.textContent.includes('展開參數'));if(h)h.after(leg);short();
 })();
 const hasGraph=()=>cy.nodes().not('[kind="group"]').length>0;
 function markPending(){
-  $$('.eff.rebuild').forEach(s=>{const on=PEND.has(s.dataset.k);s.classList.toggle('unap',on);s.textContent=on?'未套用':'重查'});
+  $$('.eff.rebuild').forEach(s=>{const on=PEND.has(s.dataset.k);s.classList.toggle('unap',on);s.textContent=on?'未套用':(s.closest('label.f')?'重查':'改後重查');s.title=on?'已變更但目前的圖還沒套用：請按圖上方黃色提示列的「重新查詢」':EFF.rebuild.d});
   const bar=$('#pend');
   if(!PEND.size||!hasGraph()){bar.classList.remove('on');return}
   $('#pendList').textContent=[...PEND.keys()].map(k=>SETNAME[k]).join('、');
