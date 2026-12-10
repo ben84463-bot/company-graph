@@ -30,9 +30,9 @@ svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .dot.ok{background:#4ade80;box-shadow:0 0 0 3px #4ade8033}.dot.err{background:#f87171;box-shadow:0 0 0 3px #f8717133}.dot.idle{background:#fbbf24}
 .ver{font-size:11px;color:#bcd0ff;text-align:right;line-height:1.35;white-space:nowrap}
 /* layout */
-.app{--lw:308px;--rw:370px;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);height:calc(100% - 52px);transition:grid-template-columns .22s ease}
+.app{--lw:var(--lwu,308px);--rw:var(--rwu,370px);position:relative;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);height:calc(100% - 52px);transition:grid-template-columns .22s ease}
 .app.noleft{--lw:0px}.app.noright{--rw:0px}
-.app.wide:not(.noright){--rw:min(720px,48vw)}
+.app.wide:not(.noright){--rw:var(--rwu,min(720px,48vw))}
 .app.noleft #left,.app.noright #right{visibility:hidden;border:0}
 .app.focus .kpis,.app.focus .status{display:none}
 .tbtn{width:34px;height:34px;padding:0;justify-content:center;background:#ffffff12;border:1px solid #ffffff2e;color:#e6edff;border-radius:8px;flex:none}
@@ -225,7 +225,7 @@ table.grid tr.chk td{background:#eff6ff}
 #tip td{padding:1px 10px 1px 0;vertical-align:top;overflow-wrap:anywhere}
 #tip td:first-child{color:#93c5fd;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;display:none;z-index:120;max-width:80vw;box-shadow:0 12px 30px #0f172a55}
-@media(max-width:1320px){.app{--lw:284px;--rw:330px}.app.noleft{--lw:0px}.app.noright{--rw:0px}.app.wide:not(.noright){--rw:min(640px,50vw)}}
+@media(max-width:1320px){.app{--lw:var(--lwu,284px);--rw:var(--rwu,330px)}.app.noleft{--lw:0px}.app.noright{--rw:0px}.app.wide:not(.noright){--rw:var(--rwu,min(640px,50vw))}}
 @media(max-width:1000px){.app,.app.noleft,.app.noright{--lw:0px;--rw:0px}
   #left,#right{position:fixed;top:52px;bottom:0;z-index:30;width:min(330px,88vw);visibility:visible!important;transition:transform .22s ease;box-shadow:0 0 30px #0f172a40}
   #left{left:0;transform:translateX(-102%)}#right{right:0;transform:translateX(102%)}
@@ -634,6 +634,15 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 #lmode>b{color:#c084fc}#lmode em{font-style:normal;color:#fff;font-weight:700}#lmode button{height:26px;border-radius:13px;border:1px solid #c084fc88;background:transparent;color:#f3e8ff;font-size:12px;padding:0 10px;cursor:pointer}
 #dlg .dends{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;font-weight:700}#dlg .dends span{flex:1;background:#13244a;border-radius:4px;padding:7px 10px;color:var(--ink)}#dlg .dends button{height:32px;width:36px;border-radius:4px;border:1px solid var(--line2);background:#0d1a38;color:var(--gold2);cursor:pointer;font-size:15px}
 #dlg .ucols{display:flex;gap:10px}#dlg .ucols label{cursor:pointer}#dlg .ucols input{display:none}#dlg .ucols i{display:block;width:26px;height:26px;border-radius:50%;border:3px solid transparent}#dlg .ucols input:checked+i{border-color:#fff;box-shadow:0 0 0 2px #0008}
+.split{position:absolute;top:0;bottom:0;width:9px;z-index:25;cursor:col-resize;touch-action:none}
+.split::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:3px;background:transparent;transition:background .15s}
+.split:hover::after,.split.drag::after{background:var(--gold)}
+.split i{position:absolute;top:50%;left:1px;width:7px;height:38px;margin-top:-19px;border-radius:4px;background:#1a2f5c;border:1px solid var(--gl2);opacity:.85}
+.split:hover i,.split.drag i{background:var(--gold);border-color:var(--gold)}
+#spL{left:calc(var(--lw) - 5px)}#spR{left:calc(100% - var(--rw) - 4px)}
+.app.noleft #spL,.app.noright #spR{display:none}
+.app.dragging{transition:none!important;user-select:none;cursor:col-resize}.app.dragging *{cursor:col-resize!important}
+@media(max-width:1000px){.split{display:none}}
 </style>
 </head>
 <body>
@@ -1052,7 +1061,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.6.0',BUILD='2026-12-10';
+const VERSION='2.6.1',BUILD='2026-12-10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let IMPORTED=null;
@@ -2224,6 +2233,25 @@ function usrEdgeDlg(edge,a,b){
 function usrDetach(){const U=cy.edges('[kind="usr"]').jsons();cy.edges('[kind="usr"]').remove();return U}
 function usrReattach(U){const ok=id=>cy.getElementById(id).nonempty()?id:(cy.getElementById(String(id).split('::')[0]).nonempty()?String(id).split('::')[0]:null);
   (U||[]).forEach(j=>{const s=ok(j.data.uS||j.data.source),t=ok(j.data.uT||j.data.target);if(!s||!t||s===t||cy.getElementById(j.data.id).nonempty())return;cy.add({group:'edges',data:{...j.data,source:s,target:t},classes:j.classes||''})})}
+
+/* ---------- 工作區分隔線：拖曳調整左右面板寬度 ---------- */
+(()=>{const A=$('#app');const mk=(id,t)=>{const d=document.createElement('div');d.id=id;d.className='split';d.title=t;d.setAttribute('role','separator');d.setAttribute('aria-orientation','vertical');d.innerHTML='<i></i>';A.appendChild(d);return d};
+  const L=mk('spL','拖曳調整左側面板寬度（雙擊還原）'),R=mk('spR','拖曳調整右側面板寬度（雙擊還原）');
+  const lim={l:[200,620],r:[260,1400]};const MINC=440;
+  const apply=(k,v)=>{A.style.setProperty(k==='l'?'--lwu':'--rwu',Math.round(v)+'px')};
+  try{const lw=+localStorage.getItem('cg.lw'),rw=+localStorage.getItem('cg.rw');if(lw)apply('l',lw);if(rw)apply('r',rw)}catch(e){}
+  let raf=0;const rs=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{try{cy.resize()}catch(e){}})};
+  const drag=(el,k)=>el.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');A.classList.add('dragging');
+    const box=A.getBoundingClientRect();const other=k==='l'?$('#right').getBoundingClientRect().width:$('#left').getBoundingClientRect().width;
+    const mv=ev=>{let v=k==='l'?ev.clientX-box.left:box.right-ev.clientX;const max=Math.min(lim[k][1],box.width-other-MINC);v=Math.max(lim[k][0],Math.min(max,v));apply(k,v);if(k==='r')A.classList.remove('wide');rs()};
+    const up=()=>{el.classList.remove('drag');A.classList.remove('dragging');el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
+      const w=Math.round((k==='l'?$('#left'):$('#right')).getBoundingClientRect().width);try{localStorage.setItem(k==='l'?'cg.lw':'cg.rw',w)}catch(e){};rs();setTimeout(rs,250)};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
+  drag(L,'l');drag(R,'r');
+  const reset=k=>{A.style.removeProperty(k==='l'?'--lwu':'--rwu');try{localStorage.removeItem(k==='l'?'cg.lw':'cg.rw')}catch(e){};setTimeout(rs,260);toast('已還原預設寬度')};
+  L.ondblclick=()=>reset('l');R.ondblclick=()=>reset('r');
+  window.addEventListener('resize',()=>{const box=A.getBoundingClientRect();['l','r'].forEach(k=>{const el=k==='l'?$('#left'):$('#right');const w=el.getBoundingClientRect().width,o=(k==='l'?$('#right'):$('#left')).getBoundingClientRect().width;if(A.style.getPropertyValue(k==='l'?'--lwu':'--rwu')&&w>box.width-o-MINC)apply(k,Math.max(lim[k][0],box.width-o-MINC))})});
+})();
 function delGroupNode(n){if(!n||n.removed())return;const lb=n.data('label')||'集團';const kids=n.children();const comp=kids.filter('[kind="company"]').length;snapshot();
   const near=kids.neighborhood('node').not(kids).not(n);kids.remove();n.remove();
   const orphan=near.filter(x=>!x.removed()&&x.data('kind')!=='group'&&x.data('kind')!=='company'&&x.connectedEdges().empty());const on=orphan.length;orphan.remove();
