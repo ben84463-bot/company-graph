@@ -788,6 +788,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
         <button data-r="missing"><b>補查未完成的項目</b><small>採購、政治獻金中「未查」或「查詢失敗」的公司與人物，只補這些</small></button>
         <button data-r="rebuild"><b>以目前設定重新查詢整張圖</b><small>從查詢起點重建；已查過的資料直接沿用，速度快</small></button>
         <button data-r="fresh"><b>抓取最新資料，全部重新查詢</b><small>清除暫存，重新向各資料來源查詢目前的圖（較慢）</small></button>
+        <button data-r="orphans"><b>清除沒有連線的人物／門牌</b><small>移除圖上已經沒有任何連線、孤零零的人物、門牌與受贈對象（可復原）</small></button>
         <hr><button data-help="h-requery">補查怎麼用？</button>
       </div></div>
     <button id="bUndo" title="復原：回到上一步，最多 30 步（Ctrl+Z）"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>
@@ -1061,7 +1062,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.6.1',BUILD='2026-12-10';
+const VERSION='2.6.3',BUILD='2026-12-10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let IMPORTED=null;
@@ -1710,9 +1711,11 @@ const undo=[];
 function snapshot(){undo.push(cy.elements().jsons());if(undo.length>30)undo.shift()}
 function restore(els){cy.elements().remove();cy.add(els.filter(e=>e.data.kind==='group'));cy.add(els.filter(e=>e.data.kind!=='group'));groups=[];regroup();refresh()}
 $('#bUndo').onclick=()=>{if(!undo.length)return toast('沒有可以復原的步驟');restore(undo.pop());toast('已復原上一步')};
-function delSel(){const s=cy.$(':selected').not('[kind="group"]');if(!s.length)return toast('請先點選或框選節點');snapshot();s.remove();regroup();clearDetail()}
+function pruneOrphans(){let tot=0;for(let i=0;i<3;i++){const o=cy.nodes().filter(n=>['person','addr','pol'].includes(n.data('kind'))&&!n.hasClass('seed')&&!n.isParent()&&n.connectedEdges().not('[kind="homo"]').empty());if(!o.length)break;tot+=o.length;o.remove()}return tot}
+const orphanMsg=k=>k?`，並一併移除因此沒有連線的 ${k} 個人物／門牌／受贈對象`:'';
+function delSel(){const s=cy.$(':selected').not('[kind="group"]');if(!s.length)return toast('請先點選或框選節點');snapshot();const n=s.length;s.remove();const k=pruneOrphans();regroup();clearDetail();toast(`已刪除 ${n} 個節點${orphanMsg(k)}。可按「復原」還原`)}
 $('#bDel').onclick=delSel;
-$('#bKeep').onclick=()=>{const s=cy.$(':selected').not('[kind="group"]');if(!s.length)return toast('請先點選或框選節點');snapshot();cy.nodes().not('[kind="group"]').difference(s).remove();regroup();runLayout()};
+$('#bKeep').onclick=()=>{const s=cy.$(':selected').not('[kind="group"]');if(!s.length)return toast('請先點選或框選節點');snapshot();cy.nodes().not('[kind="group"]').difference(s).remove();pruneOrphans();regroup();runLayout()};
 $('#bClear').onclick=()=>{if(!cy.elements().length)return;snapshot();cy.elements().remove();groups=[];clearDetail();setCase('');refresh();toast('已清空，可按「復原」還原')};
 $('#bExpand').onclick=async()=>{const s=cy.$('node:selected').not('[kind="group"]');if(!s.length)return toast('請先選取要展開的節點');if(busyFlag)return;snapshot();busy(true,'展開中…');
   try{for(const n of s.toArray()){if(realCount()>=MAXN()){warn('已達全圖上限');break}busy(true,'展開：'+(n.data('name')||n.data('label')));const k=n.data('kind');
@@ -1769,7 +1772,7 @@ function act(n,a){
   if(a==='unstack'){unstack(n);regroup();runLayout(undefined,false);refresh();smartFit();return}
   if(a==='stackSel'){const st=stackNodes(cy.$('node:selected').not('[kind="group"]'));if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
   if(a==='stackLeaves'){const lv=n.neighborhood('node').filter(x=>!['group','stack'].includes(x.data('kind'))&&!x.hasClass('seed')&&x.connectedEdges().length===1);if(lv.length<2)return toast('這個節點的末端節點少於 2 個');const st=stackNodes(lv,`${n.data('name')||n.data('label')} 的 ${lv.length} 個相連節點`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
-  if(a==='del'){snapshot();n.remove();regroup();clearDetail()}
+  if(a==='del'){const nm=elName(n);snapshot();n.remove();const k=pruneOrphans();regroup();clearDetail();toast(`已刪除「${nm}」${orphanMsg(k)}。可按「復原」還原`)}
   else if(a==='focus')focusOn(n);
   else if(a==='pin'){n.locked()?n.unlock():n.lock();toast(n.locked()?'已固定位置，重新排版時不移動':'已解除固定')}
   else if(a==='seed'){$('#append').checked=false;startCompany(n.data('ban'),n.data('name'))}
@@ -1858,7 +1861,7 @@ function renderTable(){
     <div class="tact"><button id="tAll">勾選目前清單（${f.length}）</button><button id="tNone">取消勾選</button><button id="tDel" class="danger"${tChecked.size?'':' disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>刪除勾選（${tChecked.size}）</button><button id="tStack"${tChecked.size>1?'':' disabled'}>堆疊勾選</button><button id="tSel"${tChecked.size?'':' disabled'}>在圖上選取</button></div></div>
     <table class="grid"><thead><tr><th class="c"><input type="checkbox" id="tHead"${allChk?' checked':''} aria-label="全選"></th>${th('name','名稱')}${th('kind','類型')}${th('info','統編／說明')}${th('status','狀態')}${th('group','集團')}${th('deg','關係')}</tr></thead><tbody>`+
     (f.map(r=>`<tr data-id="${esc(r.id)}" class="${tChecked.has(r.id)?'chk':''}"><td class="c"><input type="checkbox" data-c="${esc(r.id)}"${tChecked.has(r.id)?' checked':''} aria-label="勾選 ${esc(r.name)}"></td><td>${r.seed?'⭐ ':''}${esc(r.name)}${(()=>{const n=cy.getElementById(r.id);const l=srcLinks(n);return l.length?` <a class="ext" href="${esc(l[0][1])}" target="_blank" rel="noopener" title="${esc(l[0][0])}">↗</a>`:''})()}</td><td>${KN[r.kind]||''}</td><td class="n">${esc(r.info)}</td><td class="${r.status?(isDead(r.status)?'st1':'st0'):''}">${esc(r.status)}</td><td class="n">${r.group}</td><td class="n">${r.deg}</td></tr>`).join('')||'<tr><td colspan="7" style="color:var(--mute)">沒有資料</td></tr>')+'</tbody></table>';
-  const q=$('#tq');q.oninput=()=>{tFilter=q.value.trim();renderTable();const n=$('#tq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const q=$('#tq');q.oninput=e=>{if(e&&e.isComposing)return;tFilter=q.value.trim();renderTable();const n=$('#tq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};q.addEventListener('compositionend',()=>q.oninput());
   p.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{tType=b.dataset.ty;renderTable()});
   p.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;tSort=tSort.k===k?{k,d:-tSort.d}:{k,d:1};renderTable()});
   p.querySelectorAll('a.ext').forEach(a=>a.onclick=e=>e.stopPropagation());
@@ -1981,7 +1984,7 @@ function renderPcc(){
   <div class="ptw"><table class="ptab"><thead><tr>${th('date','日期')}${th('comp','公司')}${th('title','標案名稱')}${th('unit','機關')}${th('ag','主管機關')}${th('type','公告類型')}${th('role','角色')}${th('award','總決標金額')}${th('budget','預算金額')}<th>連結</th></tr></thead><tbody>`+
   (rows.slice(0,800).map(r=>`<tr data-id="${esc(r.nid)}"><td class="d">${esc(r.date)}</td><td>${esc(r.comp)}</td><td>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>`:esc(r.title)}${r.ann>1?` <small style="color:var(--mute)">（${r.ann} 則公告）</small>`:''}</td><td>${esc(r.unit)}${r.tp?'<span class="tp">北市</span>':''}</td><td class="agc${r.agHow==='none'?' un':''}">${esc(r.ag)}</td><td>${esc(r.type)}</td><td><span class="role ${rc[r.role]}">${r.role}</span></td><td class="n">${money(r.award)}</td><td class="n">${money(r.budget)}</td><td>${r.url?`<a class="ext" href="${esc(r.url)}" target="_blank" rel="noopener">公告 ↗</a><br>`:''}${r.uid&&r.job?`<a class="ext" href="${esc(U.pccTender(r.uid,r.job))}" target="_blank" rel="noopener">檢視 ↗</a>`:''}</td></tr>`).join('')||`<tr><td colspan="10" style="color:var(--mute);padding:16px">${st.loading?'查詢中…':'沒有符合的採購案件'}</td></tr>`)+
   `</tbody></table></div>${rows.length>800?`<div class="blank">共 ${rows.length} 筆，畫面顯示前 800 筆，請用主管機關、角色或關鍵字縮小範圍。</div>`:''}<div class="note" style="padding:8px 12px 16px">「得標／未得標／投標」依政府電子採購網決標公告中該廠商所列欄位判斷；只有投標紀錄、尚無決標資料的列為「投標（結果未明）」。總決標金額為該標案整體金額，多家共同得標時並非單一廠商分得金額。資料來源：g0v 政府採購資料 API（政府電子採購網公告）。所得資訊都要進行確認，不是判斷。<a data-help="h-pcc" style="color:var(--brand);cursor:pointer;margin-left:6px">說明</a></div>`;
-  const q=$('#pq');q.oninput=()=>{pFilter=q.value.trim();renderPcc();const n=$('#pq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const q=$('#pq');q.oninput=e=>{if(e&&e.isComposing)return;pFilter=q.value.trim();renderPcc();const n=$('#pq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};q.addEventListener('compositionend',()=>q.oninput());
   $('#pAg').onchange=e=>{pAg=e.target.value;pUnit='';renderPcc()};
   if($('#pUnit'))$('#pUnit').onchange=e=>{pUnit=e.target.value;renderPcc()};
   p.querySelectorAll('.chipset button').forEach(b=>b.onclick=()=>{pRole=b.dataset.m;renderPcc()});
@@ -2085,7 +2088,7 @@ function renderPd(){
   `</tbody></table></div>${rows.length>800?`<div class="blank">共 ${rows.length} 筆，畫面顯示前 800 筆，請用篩選縮小範圍。</div>`:''}<div class="note" style="padding:8px 12px 16px">資料來源：監察院政治獻金公開查閱平臺之擬參選人、政黨收入明細，由江明宗（kiang/ardata.cy.gov.tw）彙整；實際數值以監察院最新公告為準。個人捐贈紀錄逐筆列出，不與圖上的董監事合併；同名者依官方資料的身分證前碼分為甲、乙…組（不顯示號碼），同組僅表示可能為同一人，不同組即為不同人。同名不等於同一人。<a href="${U.ardata}" target="_blank" rel="noopener" style="color:var(--brand);margin-left:6px">監察院查閱平臺 ↗</a><a data-help="h-pcc" style="color:var(--brand);cursor:pointer;margin-left:6px">說明</a></div>`;
   if(dMode==='cl'){const t=p.querySelector('.ptw');const nx=t.nextElementSibling;if(nx&&nx.classList.contains('blank'))nx.remove();const w=document.createElement('div');w.innerHTML=dclTable();t.replaceWith(...w.childNodes);const q0=$('#dq');if(q0)q0.closest('.pbar').querySelector('input').style.display='none';bindJump(p)}
   p.querySelectorAll('a.jump').forEach(a=>a.onclick=e=>{e.stopPropagation();const n=cy.getElementById(a.dataset.j);if(n.empty())return;cy.$(':selected').unselect();n.select();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),.9),duration:280});showDetail(n)});
-  const q=$('#dq');q.oninput=()=>{dFilter=q.value.trim();renderPd();const n=$('#dq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const q=$('#dq');q.oninput=e=>{if(e&&e.isComposing)return;dFilter=q.value.trim();renderPd();const n=$('#dq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};q.addEventListener('compositionend',()=>q.oninput());
   p.querySelectorAll('.chipset button').forEach(b=>b.onclick=()=>{dMode=b.dataset.m;renderPd()});
   p.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;dSort=dSort.k===k?{k,d:-dSort.d}:{k,d:['ad','amt'].includes(k)?-1:1};renderPd()});
   p.querySelectorAll('a[href]').forEach(a=>a.onclick=e=>e.stopPropagation());
@@ -2252,9 +2255,16 @@ function usrReattach(U){const ok=id=>cy.getElementById(id).nonempty()?id:(cy.get
   L.ondblclick=()=>reset('l');R.ondblclick=()=>reset('r');
   window.addEventListener('resize',()=>{const box=A.getBoundingClientRect();['l','r'].forEach(k=>{const el=k==='l'?$('#left'):$('#right');const w=el.getBoundingClientRect().width,o=(k==='l'?$('#right'):$('#left')).getBoundingClientRect().width;if(A.style.getPropertyValue(k==='l'?'--lwu':'--rwu')&&w>box.width-o-MINC)apply(k,Math.max(lim[k][0],box.width-o-MINC))})});
 })();
+
+/* ---------- 中文輸入法（注音、倉頡）保護：組字中不重繪分頁，重繪後保留游標 ---------- */
+let IME=false;document.addEventListener('compositionstart',()=>{IME=true},true);document.addEventListener('compositionend',()=>{IME=false},true);
+function guardRender(fn,sel){const w=function(...a){const el=$(sel);const foc=!!el&&document.activeElement===el;if(foc&&IME){clearTimeout(w._h);w._h=setTimeout(()=>w(...a),350);return}
+  const ss=foc?el.selectionStart:0,se=foc?el.selectionEnd:0;const r=fn.apply(this,a);
+  if(foc){const n=$(sel);if(n&&document.activeElement!==n){n.focus();try{n.setSelectionRange(ss,se)}catch(e){}}}return r};return w}
+renderPcc=guardRender(renderPcc,'#pq');renderPd=guardRender(renderPd,'#dq');tlRender=guardRender(tlRender,'#tlq');renderTable=guardRender(renderTable,'#tq');
 function delGroupNode(n){if(!n||n.removed())return;const lb=n.data('label')||'集團';const kids=n.children();const comp=kids.filter('[kind="company"]').length;snapshot();
   const near=kids.neighborhood('node').not(kids).not(n);kids.remove();n.remove();
-  const orphan=near.filter(x=>!x.removed()&&x.data('kind')!=='group'&&x.data('kind')!=='company'&&x.connectedEdges().empty());const on=orphan.length;orphan.remove();
+  const on=pruneOrphans();
   gx.style.display='none';nx.style.display='none';tip.style.display='none';regroup();refresh();clearDetail();
   toast(`已刪除「${lb.split('｜')[0]}」：${comp} 家公司${kids.length-comp?`、${kids.length-comp} 個其他節點`:''}${on?`，以及因此沒有連線的 ${on} 個人物／門牌／受贈對象`:''}。可按「復原」還原`,5200)}
 const gx=document.createElement('button');gx.id='gx';gx.title='刪除整個集團（含框內全部節點），可按「復原」還原';gx.innerHTML='× 刪除集團';document.querySelector('.cv').appendChild(gx);let gxNode=null,gxT=null;
@@ -2269,7 +2279,7 @@ const nx=$('#nx');let nxNode=null,nxT=null;
 cy.on('mouseover','node',e=>{const n=e.target;if(n.data('kind')==='group')return;clearTimeout(nxT);nxNode=n;const bb=n.renderedBoundingBox({includeLabels:false,includeOverlays:false});nx.style.left=Math.max(2,bb.x2-14)+'px';nx.style.top=Math.max(2,bb.y1-6)+'px';nx.style.display='flex'});
 cy.on('mouseout','node',()=>{clearTimeout(nxT);nxT=setTimeout(()=>nx.style.display='none',450)});
 nx.onmouseenter=()=>clearTimeout(nxT);nx.onmouseleave=()=>{nxT=setTimeout(()=>nx.style.display='none',200)};
-nx.onclick=()=>{if(!nxNode||nxNode.removed())return;const nm=nxNode.data('name')||nxNode.data('label');snapshot();nxNode.remove();nx.style.display='none';tip.style.display='none';regroup();refresh();clearDetail();toast(`已刪除「${nm}」，可按「復原」還原`)};
+nx.onclick=()=>{if(!nxNode||nxNode.removed())return;const nm=nxNode.data('name')||nxNode.data('label');snapshot();nxNode.remove();const k=pruneOrphans();nx.style.display='none';tip.style.display='none';regroup();refresh();clearDetail();toast(`已刪除「${nm}」${orphanMsg(k)}。可按「復原」還原`)};
 cy.on('viewport drag',()=>{nx.style.display='none'});
 
 
@@ -2507,6 +2517,7 @@ $('#bRe').onclick=e=>{e.stopPropagation();const m=$('#mRe');const open=!m.classL
 document.addEventListener('click',e=>{if(!e.target.closest('#mRe'))$('#mRe').classList.remove('open')});
 function requery(kind){
   $('#mRe').classList.remove('open');
+  if(kind==='orphans'){snapshot();const k=pruneOrphans();if(!k){undo.pop();return toast('圖上沒有孤立的人物、門牌或受贈對象')}regroup();refresh();clearDetail();return toast(`已清除 ${k} 個沒有連線的節點，可按「復原」還原`)}
   if(!hasGraph())return toast('圖上還沒有節點，請先從左側查詢');
   if(busyFlag)return toast('目前仍在查詢中，請等「查詢完成」後再補查');
   if(kind==='missing'){
@@ -2736,7 +2747,7 @@ function tlRender(){
   p.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{tlYear=tlYear===b.dataset.y?'':b.dataset.y;tlRender()});
   p.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{tlAsc=b.dataset.sort==='1';tlRender()});$('#tlAdd').onclick=()=>tlEdit(null);$('#tlCols').onclick=()=>tlColsDlg();$('#tlOut').onclick=tlPrint;p.querySelectorAll('.tle').forEach(b=>b.onclick=e=>{e.stopPropagation();tlEdit(b.dataset.e)});
   $('#tlSel').onchange=e=>{tlSel=e.target.checked;tlRender()};
-  const q=$('#tlq');q.oninput=()=>{tlQ=q.value.trim();tlRender();const n=$('#tlq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const q=$('#tlq');q.oninput=e=>{if(e&&e.isComposing)return;tlQ=q.value.trim();tlRender();const n=$('#tlq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};q.addEventListener('compositionend',()=>q.oninput());
   p.querySelectorAll('a.ext').forEach(a=>a.onclick=e=>e.stopPropagation());
   p.querySelectorAll('a.jump').forEach(a=>a.onclick=e=>{e.stopPropagation();const n=cy.getElementById(a.dataset.j);if(n.empty())return toast('此節點已不在圖上');cy.$(':selected').unselect();n.select();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),.9),duration:280});    let k=0;const bl=setInterval(()=>{n.style('underlay-opacity',k%2?.3:.8);if(++k>5){clearInterval(bl);n.removeStyle('underlay-opacity')}},200)});
   $('#tTl').textContent=all.length;
