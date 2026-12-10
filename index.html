@@ -224,7 +224,7 @@ table.grid tr.chk td{background:#eff6ff}
 #tip table{border-collapse:collapse}
 #tip td{padding:1px 10px 1px 0;vertical-align:top;overflow-wrap:anywhere}
 #tip td:first-child{color:#93c5fd;white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;display:none;z-index:70;max-width:80vw;box-shadow:0 12px 30px #0f172a55}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;display:none;z-index:120;max-width:80vw;box-shadow:0 12px 30px #0f172a55}
 @media(max-width:1320px){.app{--lw:284px;--rw:330px}.app.noleft{--lw:0px}.app.noright{--rw:0px}.app.wide:not(.noright){--rw:min(640px,50vw)}}
 @media(max-width:1000px){.app,.app.noleft,.app.noright{--lw:0px;--rw:0px}
   #left,#right{position:fixed;top:52px;bottom:0;z-index:30;width:min(330px,88vw);visibility:visible!important;transition:transform .22s ease;box-shadow:0 0 30px #0f172a40}
@@ -625,6 +625,9 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 .tlr .ref{font-size:11px;color:var(--mute);max-width:120px;text-align:right;word-break:break-all}
 .xbtn{height:28px;border-radius:14px;font-size:12px;padding:0 11px;border:1px solid #4caf5088;color:#8be39a;background:transparent;cursor:pointer;white-space:nowrap}.xbtn:hover{background:#4caf5022}
 #mExp .dd{max-height:80vh;overflow:auto}
+#dlg .bad{border-color:#ef5350!important;box-shadow:0 0 0 2px #ef535040}
+#dlg .derr{color:#ff9b98;background:#ef53501a;border:1px solid #ef535066;border-radius:4px;padding:6px 10px;font-size:12.5px;margin:4px 0 8px}
+.tlsl{font-size:12px;color:var(--gold2);font-weight:700;margin-right:2px}
 </style>
 </head>
 <body>
@@ -1034,7 +1037,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.5.0',BUILD='2026-12-10';
+const VERSION='2.5.1',BUILD='2026-12-10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let IMPORTED=null;
@@ -2510,6 +2513,7 @@ function tlColsDlg(after){
     });
   draw();
 }
+function dErr(d,m){let e=d.querySelector('.derr');if(!e){e=document.createElement('div');e.className='derr';e.setAttribute('role','alert');d.querySelector('.dact').before(e)}e.textContent=m}
 function confirmInline(btn,msg){if(btn.dataset.armed){return true}btn.dataset.armed=1;btn.textContent=msg;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent='刪除'}},4000);return false}
 function tlEdit(k){
   const isNew=!k;const all=tlEvents(true);const e=isNew?null:all.find(x=>x.k===k);if(!isNew&&!e)return toast('找不到這筆事件');
@@ -2526,16 +2530,16 @@ function tlEdit(k){
       <label class="df">對象名稱（未指定節點時顯示）<input id="eWho" value="${esc(u&&!u.nid?u.who:'')}" placeholder="例如：某某機關、某某會議"></label>
       <label class="df">事件 *<input id="eT" value="${esc(u?u.title:'')}" placeholder="例如：工務局召開評選會議"></label>
       <label class="df">說明<textarea id="eS" rows="2">${esc(u?u.sub:'')}</textarea></label>
-      <div class="dgrid"><label class="df">金額（元）<input id="eA" inputmode="numeric" value="${esc(u&&u.amt!=null?u.amt:'')}"></label><label class="df">來源網址或文號<input id="eU" value="${esc(u?u.url:'')}"></label></div>`
+      <div class="dgrid"><label class="df">金額（元）<input id="eA" inputmode="numeric" value="${esc(u&&u.amt!=null&&Number.isFinite(+u.amt)?u.amt:'')}" placeholder="可不填"></label><label class="df">來源網址或文號<input id="eU" value="${esc(u?u.url:'')}"></label></div>`
     :`<table class="dkv"><tr><th>日期</th><td>${esc(roc(e.d))}（${esc(e.d)}）</td></tr><tr><th>類型</th><td>${esc(TLT[e.ty].t)}</td></tr><tr><th>對象</th><td>${esc(e.who)}</td></tr><tr><th>事件</th><td>${esc(e.title)}</td></tr></table><p class="dsub">系統事件的內容來自資料來源，不能修改；可以在下列自訂欄位補充你的查核紀錄。</p>`}
     ${colInputs||`<p class="dsub">${usr?'':'尚未新增自訂欄位。'}要加「承辦人、案號、備註」等欄位，請按下方「管理欄位」。</p>`}
     <div class="dact">${usr&&!isNew?'<button class="danger" id="eDel" style="margin-right:auto">刪除事件</button>':''}<button id="eCols">管理欄位</button><button data-close>取消</button><button class="pri" id="eOk">${isNew?'加入':'儲存'}</button></div>`,d=>{
     d.querySelector('#eCols').onclick=()=>{const keep=collect(false);tlColsDlg(()=>{tlEdit(k);if(keep&&usr)restoreDraft(keep)})};
     const collect=(strict)=>{const o={vals:{}};d.querySelectorAll('[data-col]').forEach(i=>{const c=TLX.cols[+i.dataset.col];if(i.value.trim())o.vals[c]=i.value.trim()});
-      if(usr){o.dRaw=d.querySelector('#eD').value;o.d=parseUserDate(o.dRaw);o.cat=d.querySelector('#eCat').value.trim()||'自訂';o.nid=d.querySelector('#eN').value;o.who=d.querySelector('#eWho').value.trim();o.title=d.querySelector('#eT').value.trim();o.sub=d.querySelector('#eS').value.trim();const a=d.querySelector('#eA').value.replace(/[,\s元]/g,'');o.amt=a?Math.round(+a):null;o.url=d.querySelector('#eU').value.trim();
-        if(strict){if(!o.d){warn('日期格式無法辨識，請輸入如 113/05/01 或 2024-05-01');return null}if(!o.title){warn('請填寫事件內容');return null}if(a&&!Number.isFinite(+a)){warn('金額請輸入數字');return null}}}
+      if(usr){o.dRaw=d.querySelector('#eD').value;o.d=parseUserDate(o.dRaw);o.cat=d.querySelector('#eCat').value.trim()||'自訂';o.nid=d.querySelector('#eN').value;o.who=d.querySelector('#eWho').value.trim();o.title=d.querySelector('#eT').value.trim();o.sub=d.querySelector('#eS').value.trim();o.aRaw=d.querySelector('#eA').value;const a=o.aRaw.replace(/[,，\s元]/g,'');o.amt=a&&Number.isFinite(+a)?Math.round(+a):null;o.url=d.querySelector('#eU').value.trim();
+        if(strict){d.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));const bad=(id,m)=>{const x=d.querySelector(id);x.classList.add('bad');x.focus();dErr(d,m);return null};if(!o.d)return bad('#eD','日期格式無法辨識，請輸入如 113/05/01 或 2024-05-01');if(!o.title)return bad('#eT','請填寫「事件」');if(a&&!Number.isFinite(+a))return bad('#eA','金額只能填數字（可含逗號），不需要金額請清空')}}
       return o};
-    const restoreDraft=o=>{setTimeout(()=>{const D=$('#dlg');if(!D)return;const s=(id,v)=>{const x=D.querySelector(id);if(x&&v!=null)x.value=v};s('#eD',o.dRaw);s('#eCat',o.cat);s('#eN',o.nid);s('#eWho',o.who);s('#eT',o.title);s('#eS',o.sub);s('#eA',o.amt);s('#eU',o.url)},0)};
+    const restoreDraft=o=>{setTimeout(()=>{const D=$('#dlg');if(!D)return;const s=(id,v)=>{const x=D.querySelector(id);if(x&&v!=null)x.value=v};s('#eD',o.dRaw);s('#eCat',o.cat);s('#eN',o.nid);s('#eWho',o.who);s('#eT',o.title);s('#eS',o.sub);s('#eA',o.aRaw);s('#eU',o.url)},0)};
     d.querySelector('#eOk').onclick=()=>{const o=collect(true);if(!o)return;
       let key=k;
       if(usr){const nodeName=o.nid?elName(cy.getElementById(o.nid)):'';const rec={id:u?u.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:o.d,cat:o.cat,nid:o.nid,who:o.nid?nodeName:o.who,title:o.title,sub:o.sub,amt:o.amt,url:o.url,added:nowStr()};
@@ -2606,8 +2610,8 @@ function tlRender(){
     h+=`<div class="tli" style="--tc:${T.c}"><div class="tld">${esc(roc(e.d).slice(String(+y-1911).length+1))}<small>${esc(e.d)}</small></div><div class="tlb"><div class="tlh"><span class="tlt">${e.ty==='usr'?esc(e.cat||'自訂'):T.t}</span>${e.ty==='usr'?'<span class="tlu">自行加入</span>':''}${(e.cl||[]).length?`<span class="dfl hot">群聚 #${e.cl.join('、#')}</span>`:''}${e.nid?`<a class="jump" data-j="${esc(e.nid)}">${esc(e.who)}</a>`:`<span class="tlw">${esc(e.who)}</span>`}</div><div class="tln">${esc(e.title)}${e.amt?`<b>${Number(e.amt).toLocaleString('zh-TW')} 元</b>`:''}</div>${e.sub?`<div class="tls">${esc(e.sub)}</div>`:''}${e.vals&&TLX.cols.some(c=>e.vals[c])?`<div class="tlv">${TLX.cols.filter(c=>e.vals[c]).map(c=>`<span><i>${esc(c)}</i>${esc(e.vals[c])}</span>`).join('')}</div>`:''}</div><div class="tlr">${e.url?(/^https?:\/\//i.test(e.url)?`<a class="ext" href="${esc(e.url)}" target="_blank" rel="noopener" title="開啟資料來源">來源 ↗</a>`:`<span class="ref" title="來源或文號">${esc(e.url)}</span>`):''}<button class="tle" data-e="${esc(e.k)}" title="${e.ty==='usr'?'修改或刪除這筆自行加入的事件':'在自訂欄位補充查核紀錄'}">${e.ty==='usr'?'編輯':'補充'}</button></div></div>`}
   const selN=cy.$('node:selected').length;
   p.innerHTML=`<div class="psum">${[['setup','公司設立'],['bid','採購公告'],['win','得標'],['don','政治獻金']].map(([k,t])=>`<div><span>${t}</span><b style="color:${TLT[k].c}">${cnt[k]||0}</b></div>`).join('')}</div>
-  <div class="pbar"><input type="text" id="tlq" placeholder="篩選公司、人名、標案、受贈對象" value="${esc(tlQ)}"><span class="tlseg" title="排序方式"><button data-sort="0" class="${tlAsc?'':'on'}">由新到舊</button><button data-sort="1" class="${tlAsc?'on':''}">由舊到新</button></span></div>
-  <div class="pbar"><button class="tlbtn pri" id="tlAdd" title="自行加入一筆有日期的事件，例如會議、函文、檢舉日期">＋ 新增事件</button><button class="tlbtn" id="tlCols" title="新增或刪除自訂欄位，例如承辦人、案號、備註">欄位${TLX.cols.length?`（${TLX.cols.length}）`:''}</button><button class="tlbtn" id="tlOut" title="依目前的篩選與排序輸出，可列印或另存 PDF">輸出／列印 PDF</button><button class="xbtn" data-xv="tl" title="依目前的篩選與排序匯出 Excel（含說明與警語工作表）">匯出 Excel</button><span style="font-size:11px;color:var(--mute);margin-left:auto">輸出依目前的篩選與排序</span></div>
+  <div class="pbar"><input type="text" id="tlq" placeholder="篩選公司、人名、標案、受贈對象" value="${esc(tlQ)}"></div>
+  <div class="pbar"><span class="tlsl">排序</span><span class="tlseg" title="排序方式"><button data-sort="0" class="${tlAsc?'':'on'}">由新到舊 ↓</button><button data-sort="1" class="${tlAsc?'on':''}">由舊到新 ↑</button></span><span style="flex-basis:100%;height:0"></span><button class="tlbtn pri" id="tlAdd" title="自行加入一筆有日期的事件，例如會議、函文、檢舉日期">＋ 新增事件</button><button class="tlbtn" id="tlCols" title="新增或刪除自訂欄位，例如承辦人、案號、備註">欄位${TLX.cols.length?`（${TLX.cols.length}）`:''}</button><button class="tlbtn" id="tlOut" title="依目前的篩選與排序輸出，可列印或另存 PDF">輸出／列印 PDF</button><button class="xbtn" data-xv="tl" title="依目前的篩選與排序匯出 Excel（含說明與警語工作表）">匯出 Excel</button><span style="font-size:11px;color:var(--mute)">輸出與匯出都依目前的篩選與排序</span></div>
   <div class="pbar chipset">${chips.map(([v,t,n])=>`<button data-tt="${v}" class="${tlType===v?'on':''}">${t} ${n}</button>`).join('')}<label class="tg" style="margin-left:auto;font-size:12px;white-space:nowrap;gap:8px" title="只顯示圖上已選取節點的大事記">只看選取節點${selN?`（${selN}）`:''}<input type="checkbox" id="tlSel" ${tlSel?'checked':''}></label></div>
   ${chart}
   ${L.length?`<div class="tll">${h}</div>${L.length>800?`<div class="blank">僅顯示前 800 筆，請用篩選縮小範圍</div>`:''}`:`<div class="blank">${all.length?'沒有符合篩選條件的事件':'圖上的公司尚無有日期的資料。採購與政治獻金查詢完成後會自動加入。'}</div>`}
