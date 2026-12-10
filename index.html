@@ -629,6 +629,11 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 #dlg .derr{color:#ff9b98;background:#ef53501a;border:1px solid #ef535066;border-radius:4px;padding:6px 10px;font-size:12.5px;margin:4px 0 8px}
 .tlsl{font-size:12px;color:var(--gold2);font-weight:700;margin-right:2px}
 #gx{position:absolute;z-index:12;display:none;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid #ef5350;background:#2a0f1a;color:#ffb4b2;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #0008}#gx:hover{background:#e5484d;color:#fff}
+#bLink.on{background:#c084fc;color:#1a0b2e;border-color:#c084fc;font-weight:700}
+#lmode{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:999px;background:#1a0b2eee;border:1px solid #c084fc;color:#f3e8ff;font-size:13px;box-shadow:0 6px 20px #0009;white-space:nowrap}
+#lmode>b{color:#c084fc}#lmode em{font-style:normal;color:#fff;font-weight:700}#lmode button{height:26px;border-radius:13px;border:1px solid #c084fc88;background:transparent;color:#f3e8ff;font-size:12px;padding:0 10px;cursor:pointer}
+#dlg .dends{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;font-weight:700}#dlg .dends span{flex:1;background:#13244a;border-radius:4px;padding:7px 10px;color:var(--ink)}#dlg .dends button{height:32px;width:36px;border-radius:4px;border:1px solid var(--line2);background:#0d1a38;color:var(--gold2);cursor:pointer;font-size:15px}
+#dlg .ucols{display:flex;gap:10px}#dlg .ucols label{cursor:pointer}#dlg .ucols input{display:none}#dlg .ucols i{display:block;width:26px;height:26px;border-radius:50%;border:3px solid transparent}#dlg .ucols input:checked+i{border-color:#fff;box-shadow:0 0 0 2px #0008}
 </style>
 </head>
 <body>
@@ -754,6 +759,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
   <div class="tools">
     <div class="tscroll">
     <button id="bBox" title="框選：打開後在空白處拖曳，可一次選取多個節點；再按一次回到拖曳平移（平常按住 Shift 拖曳也能框選）"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>框選</button>
+    <button id="bLink" title="自訂連線：先點起點節點，再點終點節點，輸入標註文字即可加上連結線（也可以先選取 2 個節點再按）"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 16L16 8"/><path d="M19 15v6M16 18h6"/></svg>連線</button>
     <button id="bAll" title="全選：選取圖上所有節點（Ctrl+A），可接著按「展開」「堆疊」或「刪除」">全選</button>
     <span class="sep"></span>
     <button id="bExpand" title="展開：對選取的節點往外查一層（公司查董監事與同址公司、人名查任職公司）"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>展開</button>
@@ -970,6 +976,14 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <tr><td>一鍵拉開</td><td>間距加大一級並重新排版，消除重疊</td></tr>
 <tr><td>↻</td><td>用目前的排版方式和間距重新排版，不改變資料</td></tr>
 <tr><td>線上標籤</td><td>顯示或隱藏連線上的職稱、樓層、金額；圖太擠時可先關掉</td></tr></table></section>
+<section id="h-link" data-t="自訂連線"><h3>自訂連線與標註</h3>
+<p>你可以在任兩個節點之間自己加上連結線並寫上標註，例如「配偶」「同一聯絡電話」「資金往來 300 萬」。</p>
+<ul><li><b>新增</b>：按工具列「連線」→ 點起點節點 → 點終點節點 → 填寫標註後按「加入連線」。也可以先選取 2 個節點再按「連線」，或在節點明細、右鍵選單按「從此節點新增連線」。按 Esc 或「取消」離開連線模式。</li>
+<li>可填類別、說明、來源網址或文號，選擇是否顯示方向箭頭與線條顏色。</li>
+<li><b>修改或刪除</b>：點那條線，在右側明細按「編輯」或「刪除」；在線上按右鍵也可以。</li>
+<li>自訂連線以虛線和「自訂：」字樣顯示，關閉「線上標籤」時仍會顯示；<b>不影響集團認定</b>。</li>
+<li>自訂連線會一起存進分析檔，也會出現在 Excel「關係明細」工作表（類型標為「自訂連線（使用者自行標註）」）。</li>
+<li>自訂連線是使用者自行標註的內容，不是資料來源；所得資訊都要進行確認，不是判斷。</li></ul></section>
 <section id="h-session" data-t="存檔與開啟"><h3>存檔與開啟分析檔</h3>
 <p>關閉或重新整理網頁後，圖與查到的資料都會消失（系統不在伺服器保存任何資料）。要之後接續操作，請在關閉前存檔。</p>
 <ul><li><b>存檔 ▾ → 儲存分析檔</b>：把目前的圖、節點位置、已查得的採購與政治獻金資料、同名合併、大事記自訂事件與欄位、展開參數，存成一個 .cgraph 檔，下載到你的電腦。</li>
@@ -1038,7 +1052,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.5.2',BUILD='2026-12-10';
+const VERSION='2.6.0',BUILD='2026-12-10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let IMPORTED=null;
@@ -1337,6 +1351,10 @@ const STYLE=[
   {selector:'edge[kind="don"]',style:{'line-color':'#f43f5e',width:'data(w)','target-arrow-shape':'triangle','target-arrow-color':'#f43f5e','arrow-scale':.9,color:'#9f1239','text-border-color':'#fecdd3','line-opacity':.8}},
   {selector:'edge[kind="don"].dcl',style:{'line-color':'#ff2e63','target-arrow-color':'#ff2e63','line-opacity':1,'underlay-color':'#ff2e63','underlay-opacity':.28,'underlay-padding':5,color:'#fff','text-background-color':'#e11d48','text-border-color':'#fecdd3','font-weight':700}},
   {selector:'edge.nolbl',style:{label:''}},
+  {selector:'edge[kind="usr"]',style:{'line-color':'data(ucolor)','line-style':'dashed','line-dash-pattern':[10,4],width:2.6,'curve-style':'bezier',label:'data(ulbl)',color:'#0b1630','text-background-color':'data(ucolor)','text-background-opacity':1,'text-border-width':0,'font-weight':700,'font-size':11}},
+  {selector:'edge[kind="usr"][?udir]',style:{'target-arrow-shape':'triangle','target-arrow-color':'data(ucolor)','arrow-scale':1.2}},
+  {selector:'edge[kind="usr"].nolbl',style:{label:'data(ulbl)'}},
+  {selector:'node.lfirst',style:{'underlay-color':'#c084fc','underlay-opacity':.55,'underlay-padding':10}},
   {selector:'edge.xnolbl',style:{label:''}},
   {selector:'node[kind="group"].xline',style:{'background-opacity':0,'border-width':2.5,'border-style':'dashed','border-opacity':.9}},
   {selector:'.xhide',style:{display:'none'}},
@@ -1552,7 +1570,7 @@ function splitHomonyms(){
 let groups=[];
 function regroup(){
   cy.batch(()=>{cy.nodes().forEach(n=>{if(n.isChild())n.move({parent:null})});cy.nodes('[kind="group"]').remove()});
-  try{splitHomonyms()}catch(e){console.warn('同名判斷失敗',e)}
+  const _U=usrDetach();try{splitHomonyms()}catch(e){console.warn('同名判斷失敗',e)}usrReattach(_U);
   groups=[];
   if(!opt('gOn')){refresh();return}
   const comps=cy.nodes('[kind="company"]'),P=new Map();comps.forEach(n=>P.set(n.id(),n.id()));
@@ -1707,7 +1725,7 @@ cy.on('mousemove',e=>{if(tip.style.display!=='block')return;const o=e.originalEv
 cy.on('mouseout','node,edge',()=>{tip.style.display='none';cy.elements().removeClass('dim')});
 cy.on('mouseover','node',e=>{const n=e.target;if(n.data('kind')==='group'||cy.nodes().length<7||cy.$('.faded').length)return;const keep=n.closedNeighborhood().union(n.closedNeighborhood().ancestors()).union(n.ancestors());cy.elements().not(keep).addClass('dim')});
 cy.on('dbltap','node',e=>{const n=e.target;if(n.data('kind')==='stack'||n.data('kind')==='pol')return;if(n.data('kind')==='group'){const g=groups.find(x=>'G:'+x.k===n.id());const st=stackNodes(n.children(),`集團 ${g?g.k:''}（${n.children('[kind="company"]').length} 家公司）`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}expandOne(n,n.data('kind')==='addr'?'addr':undefined)});
-cy.on('tap','node,edge',e=>{hideCtx();const t=e.target;if(t.isNode()&&t.data('kind')==='stack'){unstack(t);regroup();runLayout(undefined,false);refresh();smartFit();toast('已展開堆疊');return}showDetail(t)});
+cy.on('tap','node,edge',e=>{hideCtx();const t=e.target;if(linkMode){if(t.isNode())linkTap(t);return}if(t.isNode()&&t.data('kind')==='stack'){unstack(t);regroup();runLayout(undefined,false);refresh();smartFit();toast('已展開堆疊');return}showDetail(t)});
 cy.on('tap',e=>{if(e.target===cy){hideCtx();cy.elements().removeClass('faded')}});
 const ctx=$('#ctx');function hideCtx(){ctx.style.display='none'}
 cy.on('cxttap','node',e=>{
@@ -1721,14 +1739,19 @@ cy.on('cxttap','node',e=>{
   if(k!=='group'&&k!=='stack')items.push(['stackLeaves','堆疊其末端節點']);
   if(cy.$('node:selected').not('[kind="group"]').length>=2)items.push(['stackSel',`堆疊選取的 ${cy.$('node:selected').not('[kind="group"]').length} 個節點`]);
   const sl=srcLinks(n);if(sl.length)items.push(['src0',`開啟：${sl[0][0]}`]);
+  if(k!=='group'&&k!=='stack')items.push(['usrFrom','從此節點新增連線']);
   if(k!=='group')items.push(['focus','聚焦相鄰關係'],['pin',n.locked()?'解除固定位置':'固定位置'],['del','刪除']);
   ctx.innerHTML=`<div class="t">${esc(elName(n))}</div>`+items.map(([a,t])=>`<button data-a="${a}"${a==='del'?' class="del"':''}>${t}</button>`).join('');
   const o=e.originalEvent;ctx.style.display='block';ctx.style.left=Math.min(o.clientX,innerWidth-210)+'px';ctx.style.top=Math.min(o.clientY,innerHeight-ctx.offsetHeight-8)+'px';
   ctx.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideCtx();act(n,b.dataset.a)});
 });
+cy.on('cxttap','edge[kind="usr"]',e=>{const n=e.target;tip.style.display='none';ctx.innerHTML=`<div class="t">自訂連線：${esc(n.data('label'))}</div><button data-a="usrEdit">編輯</button><button data-a="usrDel" class="del">刪除</button>`;const o=e.originalEvent;ctx.style.display='block';ctx.style.left=Math.min(o.clientX,innerWidth-210)+'px';ctx.style.top=Math.min(o.clientY,innerHeight-ctx.offsetHeight-8)+'px';ctx.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideCtx();act(n,b.dataset.a)})});
 document.addEventListener('click',e=>{if(!e.target.closest('#ctx'))hideCtx();if(!e.target.closest('#mExp'))$('#mExp').classList.remove('open')});
 function focusOn(n){cy.elements().addClass('faded');const nb=n.closedNeighborhood();nb.removeClass('faded');nb.ancestors().removeClass('faded');n.ancestors().removeClass('faded')}
 function act(n,a){
+  if(a==='usrEdit')return usrEdgeDlg(n);
+  if(a==='usrDel'){snapshot();n.remove();refresh();clearDetail();return toast('已刪除自訂連線，可按「復原」還原')}
+  if(a==='usrFrom')return linkStart(n);
   if(a==='stackGroup'){const g=groups.find(x=>'G:'+x.k===n.id());const st=stackNodes(n.children(),`集團 ${g?g.k:''}（${n.children('[kind="company"]').length} 家公司）`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
   if(a==='src0'){const sl=srcLinks(n);if(sl.length)openUrl(sl[0][1]);return}
   if(a==='stackAddrSame')return applyStacks(addrStacks(n,'same'),'此門牌同址公司');
@@ -1773,11 +1796,13 @@ function showDetail(el){
     h+=`<div class="blk"><h4>同名的政治獻金紀錄<span>${o.recs.length} 筆・${px.length} 組</span></h4><div class="note warn" style="margin:0 0 8px">同名不等於同一人。以下為監察院資料中姓名相同的個人捐贈紀錄，未與此董監事合併；依官方資料的身分證前碼分組（不顯示號碼），不同組即為不同人。</div>`+
     px.map((x,i)=>{const rs=o.recs.filter(r=>r.id===x);return`<div style="margin:6px 0 2px;font-size:12px;color:var(--gold2)">${esc(el.data('name'))}・${px.length>1?'甲乙丙丁戊己'[i]+'組':'同一組'}・${rs.length} 筆</div><div class="list">`+rs.slice(0,4).map(r=>`<a><span>${esc(r.to)}</span><small>${esc(r.elec)}｜${esc(r.roc)}｜${r.amt.toLocaleString('zh-TW')}</small></a>`).join('')+'</div>'}).join('')+`<button data-a="pdTab" style="margin-top:8px">在獻金分頁逐筆查看</button></div>`}}
   if(k==='company'){const o=PDC.get(el.data('ban'));if(o&&(o.st!=='ok'||o.recs.length)){const sm=pdSum(o);h+=`<div class="blk"><h4>政治獻金<span>${o.st==='ok'?sm.n+' 筆':o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?`<table class="kv">${kv({'捐贈總額':sm.total.toLocaleString('zh-TW')+' 元','受贈對象':sm.to+' 位','同名提醒':sm.multi?'有多位同名捐贈人，請核對身分證前三碼':''})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>b.amt-a.amt).slice(0,5).map(r=>`<a><span>${esc(r.to)}</span><small>${esc(r.roc)}｜${r.amt.toLocaleString('zh-TW')}</small></a>`).join('')+`</div><button data-a="pdTab" style="margin-top:8px">在獻金分頁查看全部</button>`:o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
+  if(k==='edge'&&el.data('kind')==='usr')h+=`<div class="acts">${btn('usrEdit','編輯',true)}${btn('usrDel','刪除')}</div><div class="alert">這是使用者自行標註的連線，不是資料來源的內容；不影響集團認定。所得資訊都要進行確認，不是判斷。</div>`;
+  if(k!=='edge'&&k!=='group'&&k!=='stack')h+=`<div class="acts">${btn('usrFrom','從此節點新增連線')}</div>`;
   const raw=rawOf(el);if(Object.keys(raw).length)h+=`<div class="blk"><h4>${k==='edge'?'關係明細':'登記資料'}</h4><table class="kv">${kv(raw)}</table></div>`;
   if(el.isNode()&&k!=='group'){const es=el.connectedEdges();if(es.length){
-    const grp={role:[],corp:[],addr:[],don:[],stack:[]};es.forEach(e=>(grp[e.data('kind')]||grp.stack).push(e));
-    const T={role:'董監事職務',corp:'法人董監事',addr:'登記門牌',don:'政治獻金',stack:'與堆疊的關係'};
-    for(const g of ['role','corp','addr','don','stack'])if(grp[g].length)h+=`<div class="blk"><h4>${T[g]}<span class="num">${grp[g].length}</span></h4><div class="list">`+grp[g].map(e=>{const o=e.source().same(el)?e.target():e.source();return`<a data-id="${esc(o.id())}"><span>${esc(elName(o))}</span><small>${esc(e.data('label'))}</small></a>`}).join('')+'</div></div>'}}
+    const grp={role:[],corp:[],addr:[],don:[],usr:[],stack:[]};es.forEach(e=>(grp[e.data('kind')]||grp.stack).push(e));
+    const T={role:'董監事職務',corp:'法人董監事',addr:'登記門牌',don:'政治獻金',usr:'自訂連線（自行標註）',stack:'與堆疊的關係'};
+    for(const g of ['role','corp','addr','don','usr','stack'])if(grp[g].length)h+=`<div class="blk"><h4>${T[g]}<span class="num">${grp[g].length}</span></h4><div class="list">`+grp[g].map(e=>{const o=e.source().same(el)?e.target():e.source();return`<a data-id="${esc(o.id())}"><span>${esc(elName(o))}</span><small>${esc(e.data('label'))}</small></a>`}).join('')+'</div></div>'}}
   if(k==='person'&&el.hasClass('homo')){const nm=el.data('name');const fam=cy.nodes('[kind="person"]').filter(x=>x.data('name')===nm&&x.id()!==el.id());const open=el.data('homoOpen');
     const recs=x=>x.connectedEdges('[kind="role"]').map(e=>{const c=e.connectedNodes('[kind="company"]');return c.nonempty()?`${c.data('name')}（統編 ${c.data('ban')||'未查得'}・${e.data('label')||'董監事'}）`:''}).filter(Boolean);
     h+=`<div class="alert" style="background:#f5b94222;border-color:#f5b94288;color:#ffe2a8"><b>同名不等於同一人</b><br>此節點只含登記於「${esc(el.data('homoCounty')||'')}」的公司紀錄。另有 ${fam.length} 個縣市也有同名「${esc(nm)}」的董監事紀錄，因所在縣市不同，未自動合併。</div>
@@ -2150,6 +2175,55 @@ $$('#mStack [data-s]').forEach(b=>b.onclick=()=>doStack(b.dataset.s));
 document.addEventListener('click',e=>{if(!e.target.closest('#mStack'))$('#mStack').classList.remove('open')});
 
 /* ---------- 節點快速刪除（滑鼠移到節點出現 ×） ---------- */
+/* ---------- 自訂連線：使用者自行增加連結線並標註 ---------- */
+const UCATS=['親屬','配偶','資金往來','同一聯絡人','同一電話','同一會計師／記帳士','人頭疑慮','借牌疑慮','實際負責人','共同投標','其他'];
+const UCOLORS=[['#c084fc','紫'],['#22d3ee','青'],['#fbbf24','黃'],['#f87171','紅'],['#4ade80','綠']];
+let linkMode=null;
+const lm=document.createElement('div');lm.id='lmode';lm.setAttribute('role','status');document.querySelector('.cv').appendChild(lm);
+const linkable=n=>n&&n.isNode()&&!['group','stack'].includes(n.data('kind'));
+function lmShow(){if(!linkMode){lm.style.display='none';$('#bLink').classList.remove('on');cy.nodes('.lfirst').removeClass('lfirst');return}
+  $('#bLink').classList.add('on');lm.style.display='flex';
+  lm.innerHTML=`<b>連線模式</b><span>${linkMode.first?`起點：<em>${esc(elName(linkMode.first))}</em>，請點<b>終點</b>節點`:'請點<b>起點</b>節點'}</span><button id="lmX">取消（Esc）</button>`;
+  $('#lmX').onclick=linkCancel}
+function linkStart(first){linkMode={first:linkable(first)?first:null};cy.nodes('.lfirst').removeClass('lfirst');if(linkMode.first)linkMode.first.addClass('lfirst');lmShow()}
+function linkCancel(){linkMode=null;lmShow()}
+function linkTap(n){if(!linkable(n))return toast('集團框與堆疊不能當連線端點，請點公司、人物、門牌或受贈對象');
+  if(!linkMode.first){linkMode.first=n;n.addClass('lfirst');return lmShow()}
+  if(linkMode.first.same(n))return toast('起點與終點不能是同一個節點');
+  const a=linkMode.first;linkCancel();usrEdgeDlg(null,a,n)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&linkMode&&!$('#dlg.on'))linkCancel()});
+$('#bLink').onclick=()=>{if(linkMode)return linkCancel();const sel=cy.$('node:selected').filter(linkable);if(sel.length===2)return usrEdgeDlg(null,sel[0],sel[1]);linkStart(sel.length===1?sel[0]:null)};
+function usrEdgeDlg(edge,a,b){
+  const d0=edge?edge.data():{};let A=edge?edge.source():a,B=edge?edge.target():b;
+  const draw=()=>dlgOpen(`<h3>${edge?'編輯自訂連線':'新增自訂連線'}</h3>
+    <div class="dends"><span>${esc(elName(A))}</span><button id="uSw" title="對調起點與終點">⇄</button><span>${esc(elName(B))}</span></div>
+    <label class="df">線上標註 *<input id="uL" maxlength="30" value="${esc(d0.label||'')}" placeholder="例如：配偶、同一聯絡電話、資金往來 300 萬"></label>
+    <div class="dgrid"><label class="df">類別<input id="uC" list="uCs" value="${esc(d0.ucat||'')}" placeholder="可自行輸入"><datalist id="uCs">${UCATS.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label class="df">方向<select id="uD"><option value="">無方向</option><option value="1" ${d0.udir?'selected':''}>起點 → 終點（顯示箭頭）</option></select></label></div>
+    <label class="df">說明<textarea id="uN" rows="2" placeholder="查核依據、時間、備註">${esc(d0.unote||'')}</textarea></label>
+    <label class="df">來源網址或文號<input id="uS" value="${esc(d0.usrc||'')}"></label>
+    <div class="df">線條顏色<div class="ucols">${UCOLORS.map(([c,t],i)=>`<label title="${t}"><input type="radio" name="uK" value="${c}" ${(d0.ucolor||UCOLORS[0][0])===c?'checked':''}><i style="background:${c}"></i></label>`).join('')}</div></div>
+    <div class="dnote">自訂連線是<b>使用者自行標註</b>的內容，不是資料來源；不會影響集團認定。圖上會用虛線與「自訂」字樣區別，匯出 Excel 時也會註明。所得資訊都要進行確認，不是判斷。</div>
+    <div class="dact">${edge?'<button class="danger" id="uDel" style="margin-right:auto">刪除連線</button>':''}<button data-close>取消</button><button class="pri" id="uOk">${edge?'儲存':'加入連線'}</button></div>`,d=>{
+      d.querySelector('#uSw').onclick=()=>{const keep=grab();[A,B]=[B,A];draw();setTimeout(()=>put(keep),0)};
+      const grab=()=>({l:d.querySelector('#uL').value,c:d.querySelector('#uC').value,dir:d.querySelector('#uD').value,n:d.querySelector('#uN').value,s:d.querySelector('#uS').value,k:(d.querySelector('input[name="uK"]:checked')||{}).value});
+      const put=o=>{const D=$('#dlg');D.querySelector('#uL').value=o.l;D.querySelector('#uC').value=o.c;D.querySelector('#uD').value=o.dir;D.querySelector('#uN').value=o.n;D.querySelector('#uS').value=o.s;const r=D.querySelector(`input[name="uK"][value="${o.k}"]`);if(r)r.checked=true};
+      d.querySelector('#uOk').onclick=()=>{const o=grab();const lbl=o.l.trim();if(!lbl){d.querySelector('#uL').classList.add('bad');d.querySelector('#uL').focus();return dErr(d,'請填寫「線上標註」')}
+        if(A.removed()||B.removed())return dErr(d,'端點節點已不在圖上');
+        snapshot();
+        const raws=[{'性質':'使用者自行標註，不是資料來源的內容','類別':o.c.trim()||'未分類','標註':lbl,'說明':o.n.trim(),'來源':o.s.trim(),'建立／修改時間':nowStr()}];
+        const data={kind:'usr',label:lbl,ulbl:'自訂：'+lbl,ucat:o.c.trim(),udir:!!o.dir,unote:o.n.trim(),usrc:o.s.trim(),ucolor:o.k||UCOLORS[0][0],uS:A.id(),uT:B.id(),raws,added:d0.added||nowStr()};
+        let e=edge;
+        if(e&&(e.source().id()!==A.id()||e.target().id()!==B.id())){e.remove();e=null}
+        if(e)e.data(data);else e=cy.add({group:'edges',data:{id:'U:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),source:A.id(),target:B.id(),...data}});
+        dlgClose();refresh();cy.$(':selected').unselect();e.select();showDetail(e);toast(edge?'已更新自訂連線':'已加入自訂連線（請記得「存檔 ▾」保存，可按「復原」還原）')};
+      const del=d.querySelector('#uDel');if(del)del.onclick=()=>{if(!confirmInline(del,'再按一次確認刪除'))return;snapshot();edge.remove();dlgClose();refresh();clearDetail();toast('已刪除自訂連線，可按「復原」還原')};
+    });
+  draw();
+}
+function usrDetach(){const U=cy.edges('[kind="usr"]').jsons();cy.edges('[kind="usr"]').remove();return U}
+function usrReattach(U){const ok=id=>cy.getElementById(id).nonempty()?id:(cy.getElementById(String(id).split('::')[0]).nonempty()?String(id).split('::')[0]:null);
+  (U||[]).forEach(j=>{const s=ok(j.data.uS||j.data.source),t=ok(j.data.uT||j.data.target);if(!s||!t||s===t||cy.getElementById(j.data.id).nonempty())return;cy.add({group:'edges',data:{...j.data,source:s,target:t},classes:j.classes||''})})}
 function delGroupNode(n){if(!n||n.removed())return;const lb=n.data('label')||'集團';const kids=n.children();const comp=kids.filter('[kind="company"]').length;snapshot();
   const near=kids.neighborhood('node').not(kids).not(n);kids.remove();n.remove();
   const orphan=near.filter(x=>!x.removed()&&x.data('kind')!=='group'&&x.data('kind')!=='company'&&x.connectedEdges().empty());const on=orphan.length;orphan.remove();
@@ -2912,7 +2986,7 @@ const XS={
     cy.nodes().not('[kind="group"]').forEach(n=>{const k=n.data('kind');if(!['company','person','addr'].includes(k))return;const r=n.data('raw')||{};R.push([{company:'公司',person:'自然人',addr:'門牌'}[k],n.data(k==='person'?'label':'name')||n.data('label'),n.data('ban')||'',groupOf(n),n.data('status')||'',n.data('addr')||'',r['代表人']||'',r['資本總額']||'',n.data('done')?'是':'否',r['公司資料來源']||r['來源']||r['查詢範圍']||''])});return R},
     w:[7,30,10,10,10,36,10,16,7,24],filt(){return''}},
   edges:{n:'關係明細',rows(){const R=[['關係類型','起點','起點統編','終點','終點統編','職稱／說明','所代表法人','持有股份','登記地址','是否曾任','資料來源']];
-    cy.edges().forEach(e=>{const k=e.data('kind');if(!['role','corp','addr'].includes(k))return;const s=e.source(),t=e.target();(e.data('raws')||[{}]).forEach(r=>R.push([{role:'董監事職務',corp:'法人董監事',addr:'登記門牌'}[k],elName(s),s.data('ban')||'',elName(t),t.data('ban')||'',r['職稱']||r['比對']||e.data('label')||'',r['所代表法人']||r['法人董監事']||'',r['持有股份']||'',r['登記地址']||'',e.data('former')?'曾任（非官方公示欄位）':'',r['來源']||'']))});return R},
+    cy.edges().forEach(e=>{const k=e.data('kind');if(!['role','corp','addr','usr'].includes(k))return;const s=e.source(),t=e.target();(e.data('raws')||[{}]).forEach(r=>R.push([{role:'董監事職務',corp:'法人董監事',addr:'登記門牌',usr:'自訂連線（使用者自行標註）'}[k],elName(s),s.data('ban')||'',elName(t),t.data('ban')||'',k==='usr'?[e.data('label'),e.data('ucat')&&'類別：'+e.data('ucat'),e.data('unote')&&'說明：'+e.data('unote'),e.data('udir')?'方向：起點→終點':''].filter(Boolean).join('；'):(r['職稱']||r['比對']||e.data('label')||''),r['所代表法人']||r['法人董監事']||'',r['持有股份']||'',r['登記地址']||'',e.data('former')?'曾任（非官方公示欄位）':'',r['來源']||'']))});return R},
     w:[11,26,10,26,10,14,22,12,30,16,20],filt(){return''}}
 };
 function xNotice(kinds,view){
