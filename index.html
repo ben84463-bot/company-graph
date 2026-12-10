@@ -628,6 +628,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 #dlg .bad{border-color:#ef5350!important;box-shadow:0 0 0 2px #ef535040}
 #dlg .derr{color:#ff9b98;background:#ef53501a;border:1px solid #ef535066;border-radius:4px;padding:6px 10px;font-size:12.5px;margin:4px 0 8px}
 .tlsl{font-size:12px;color:var(--gold2);font-weight:700;margin-right:2px}
+#gx{position:absolute;z-index:12;display:none;align-items:center;height:22px;padding:0 9px;border-radius:999px;border:1px solid #ef5350;background:#2a0f1a;color:#ffb4b2;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #0008}#gx:hover{background:#e5484d;color:#fff}
 </style>
 </head>
 <body>
@@ -1037,7 +1038,7 @@ td.agc{white-space:nowrap;font-size:12px;color:var(--ink2)}td.agc.un{color:var(-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const VERSION='2.5.1',BUILD='2026-12-10';
+const VERSION='2.5.2',BUILD='2026-12-10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let IMPORTED=null;
@@ -1712,7 +1713,7 @@ const ctx=$('#ctx');function hideCtx(){ctx.style.display='none'}
 cy.on('cxttap','node',e=>{
   const n=e.target,k=n.data('kind');tip.style.display='none';
   const items=[];
-  if(k==='group')items.push(['stackGroup','堆疊此集團'],['delGroup','刪除此集團全部節點']);
+  if(k==='group')items.push(['stackGroup','堆疊此集團'],['delGroup','刪除整個集團（含框內全部節點）']);
   if(k==='stack')items.push(['unstack','展開堆疊']);
   if(k==='company'&&n.data('ban'))items.push(['dir',n.data('done')?'重新查詢董監事':'展開董監事'],['addr','同址／同棟公司'],['seed','設為起點重新查詢']);
   if(k==='person')items.push(['person',n.data('done')?'重新反查':'反查其他公司']);
@@ -1732,7 +1733,7 @@ function act(n,a){
   if(a==='src0'){const sl=srcLinks(n);if(sl.length)openUrl(sl[0][1]);return}
   if(a==='stackAddrSame')return applyStacks(addrStacks(n,'same'),'此門牌同址公司');
   if(a==='stackAddrBld')return applyStacks(addrStacks(n,'bld'),'此門牌同棟公司');
-  if(a==='delGroup'){const c=n.children();snapshot();c.remove();n.remove();regroup();refresh();clearDetail();return toast(`已刪除 ${c.length} 個節點，可按「復原」還原`)}
+  if(a==='delGroup')return delGroupNode(n);
   if(a==='unstack'){unstack(n);regroup();runLayout(undefined,false);refresh();smartFit();return}
   if(a==='stackSel'){const st=stackNodes(cy.$('node:selected').not('[kind="group"]'));if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
   if(a==='stackLeaves'){const lv=n.neighborhood('node').filter(x=>!['group','stack'].includes(x.data('kind'))&&!x.hasClass('seed')&&x.connectedEdges().length===1);if(lv.length<2)return toast('這個節點的末端節點少於 2 個');const st=stackNodes(lv,`${n.data('name')||n.data('label')} 的 ${lv.length} 個相連節點`);if(st){regroup();runLayout(undefined,false);refresh();smartFit()}return}
@@ -1764,7 +1765,7 @@ function showDetail(el){
   if(k==='person')h+=`<div class="acts">${btn('person',el.data('done')?'重新反查':'反查其他公司',!el.data('done'))}${el.data('found')>(el.data('total')||0)||el.data('total')>CAP()?btn('personAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div><div class="alert">以姓名比對，未經身分驗證，可能包含同名不同人。請以登記卷宗或其他資料確認。</div>`;
   if(k==='pol')h+=`<div class="acts">${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='pol'){const cl=dclOf(el.id());if(cl.length)h+=`<div class="alert" style="background:#e5484d22;border-color:#ff5c7a88;color:#ffd0d6"><b>⚑ 群聚捐獻 ${cl.length} 組</b><br>此受贈對象收到圖上彼此相關的多位捐贈者捐款。這只是態樣線索，請自行進一步查詢確認。</div>`+cl.map(c=>`<div class="blk"><h4>群聚 #${c.no}<span>${c.donors.length} 位・${c.total.toLocaleString('zh-TW')} 元</span></h4><div class="list">${c.donors.map(d=>`<a data-id="${esc(d.id)}">${esc(d.name)}<small>${d.kind==='company'?'公司':'個人'}</small></a>`).join('')}</div><p style="margin:8px 0 2px;font-size:12px;color:var(--ink2)">關係依據：${esc(c.reasons.join('；'))}</p><p style="margin:2px 0;font-size:12px;color:var(--ink2)">捐贈期間：${esc(roc(c.from))}${c.till!==c.from?' ～ '+esc(roc(c.till)):''}</p><div style="margin-top:4px">${dclFlags(c)}</div></div>`).join('')}
-  if(k==='group')h+=`<div class="acts">${btn('stackGroup','堆疊此集團')}${btn('delGroup','刪除此集團全部節點')}</div>`;
+  if(k==='group')h+=`<div class="acts">${btn('stackGroup','堆疊此集團')}${btn('delGroup','刪除整個集團（含框內全部節點）')}</div>`;
   if(k==='addr')h+=`<div class="acts">${btn('stackAddrSame','堆疊同址公司')}${btn('stackAddrBld','堆疊同棟公司')}${el.data('scope')==='same'&&el.data('bldOnly')>0?btn('addrBld',`加入同棟有關聯的企業（${el.data('bldOnly')} 家）`,true):''}${btn('addr','重新檢索')}${el.hasClass('over')?btn('addrAll','全部列出'):''}${btn('focus','聚焦')}${btn('del','刪除')}</div>`;
   if(k==='stack')h+=`<div class="acts">${btn('unstack','展開堆疊',true)}${btn('del','刪除')}</div>`+`<div class="blk"><h4>堆疊成員<span>${(el.data('saved')||[]).filter(j=>j.group==='nodes').length}</span></h4><div class="list">`+(el.data('saved')||[]).filter(j=>j.group==='nodes').map(j=>`<a><span>${esc(j.data.name||j.data.label)}</span><small>${esc({company:'公司',person:'自然人',addr:'門牌',stack:'堆疊'}[j.data.kind]||'')}</small></a>`).join('')+'</div></div>';
   if(k==='company'&&el.data('ban')){const o=PCC.get(el.data('ban'));if(o){const sm=pccSum(o);h+=`<div class="blk"><h4>採購案件<span>${o.st==='ok'?sm.n:o.st==='loading'?'查詢中':'失敗'}</span></h4>`+(o.st==='ok'?(sm.n?`<table class="kv">${kv({'得標':sm.won+' 件','得標決標金額合計':money(sm.amt)+' 元','臺北市機關':sm.tp+' 件'})}</table><div class="list" style="margin-top:6px">`+o.recs.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(r=>`<a><span>${esc(r.title)}</span><small>${esc(r.date)}｜${r.role}</small></a>`).join('')+`</div><button data-a="pccTab" style="margin-top:8px">在採購分頁查看全部</button>`:'<div class="note" style="margin:0">查無採購案件</div>'):o.st==='err'?`<div class="note warn" style="margin:0">${esc(o.err)}</div>`:'')+'</div>'}}
@@ -2149,6 +2150,19 @@ $$('#mStack [data-s]').forEach(b=>b.onclick=()=>doStack(b.dataset.s));
 document.addEventListener('click',e=>{if(!e.target.closest('#mStack'))$('#mStack').classList.remove('open')});
 
 /* ---------- 節點快速刪除（滑鼠移到節點出現 ×） ---------- */
+function delGroupNode(n){if(!n||n.removed())return;const lb=n.data('label')||'集團';const kids=n.children();const comp=kids.filter('[kind="company"]').length;snapshot();
+  const near=kids.neighborhood('node').not(kids).not(n);kids.remove();n.remove();
+  const orphan=near.filter(x=>!x.removed()&&x.data('kind')!=='group'&&x.data('kind')!=='company'&&x.connectedEdges().empty());const on=orphan.length;orphan.remove();
+  gx.style.display='none';nx.style.display='none';tip.style.display='none';regroup();refresh();clearDetail();
+  toast(`已刪除「${lb.split('｜')[0]}」：${comp} 家公司${kids.length-comp?`、${kids.length-comp} 個其他節點`:''}${on?`，以及因此沒有連線的 ${on} 個人物／門牌／受贈對象`:''}。可按「復原」還原`,5200)}
+const gx=document.createElement('button');gx.id='gx';gx.title='刪除整個集團（含框內全部節點），可按「復原」還原';gx.innerHTML='× 刪除集團';document.querySelector('.cv').appendChild(gx);let gxNode=null,gxT=null;
+const gxPlace=n=>{const b=n.renderedBoundingBox({includeNodes:false,includeEdges:false,includeLabels:true,includeOverlays:false});const bb=n.renderedBoundingBox({includeLabels:false,includeOverlays:false});const x=(b&&isFinite(b.x2)&&b.w>0)?b.x2+6:(bb.x1+bb.x2)/2+60,y=(b&&isFinite(b.y1)&&b.h>0)?b.y1+(b.h-22)/2:bb.y1-11;gx.style.left=Math.max(2,x)+'px';gx.style.top=Math.max(2,y)+'px'};
+cy.on('mouseover','node[kind="group"]',e=>{clearTimeout(gxT);gxNode=e.target;gxPlace(gxNode);gx.style.display='flex'});
+cy.on('mouseout','node[kind="group"]',()=>{clearTimeout(gxT);gxT=setTimeout(()=>gx.style.display='none',900)});
+cy.on('tap','node[kind="group"]',e=>{gxNode=e.target;gxPlace(gxNode);gx.style.display='flex';clearTimeout(gxT)});
+gx.onmouseenter=()=>clearTimeout(gxT);gx.onmouseleave=()=>{gxT=setTimeout(()=>gx.style.display='none',300)};
+gx.onclick=e=>{e.stopPropagation();delGroupNode(gxNode)};
+cy.on('viewport drag',()=>{gx.style.display='none'});
 const nx=$('#nx');let nxNode=null,nxT=null;
 cy.on('mouseover','node',e=>{const n=e.target;if(n.data('kind')==='group')return;clearTimeout(nxT);nxNode=n;const bb=n.renderedBoundingBox({includeLabels:false,includeOverlays:false});nx.style.left=Math.max(2,bb.x2-14)+'px';nx.style.top=Math.max(2,bb.y1-6)+'px';nx.style.display='flex'});
 cy.on('mouseout','node',()=>{clearTimeout(nxT);nxT=setTimeout(()=>nx.style.display='none',450)});
